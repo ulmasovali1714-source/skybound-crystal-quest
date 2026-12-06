@@ -9,8 +9,10 @@ const canvas = document.createElement('canvas');
 container.appendChild(canvas);
 const ctx = canvas.getContext('2d');
 
-let H = 640;
+const H = 640;
 let scale = 1;
+let offsetX = 0;
+let offsetY = 0;
 
 function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -18,15 +20,19 @@ function resize() {
   const cssWidth = Math.max(1, rect.width || window.innerWidth);
   const cssHeight = Math.max(1, rect.height || window.innerHeight);
 
-  scale = cssWidth / W;
-  H = Math.max(420, cssHeight / scale);
+  scale = Math.min(cssWidth / W, cssHeight / H);
+  offsetX = (cssWidth - W * scale) / 2;
+  offsetY = (cssHeight - H * scale) / 2;
 
   canvas.width = Math.floor(cssWidth * dpr);
   canvas.height = Math.floor(cssHeight * dpr);
   canvas.style.width = cssWidth + 'px';
   canvas.style.height = cssHeight + 'px';
 
-  ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+  ctx.setTransform(
+    dpr * scale, 0, 0, dpr * scale,
+    dpr * offsetX, dpr * offsetY
+  );
   ctx.imageSmoothingEnabled = false;
 }
 
@@ -172,6 +178,7 @@ const S = {
   seed: 1,
   rngState: 1,
   inputEvents: [],
+    inputOverflow: false,
 
   // Number of completed fixed simulation steps.
   simTick: 0,
@@ -217,6 +224,7 @@ function reset() {
   S.seed = 1;
   S.rngState = 1;
   S.inputEvents = [];
+  S.inputOverflow = false;
 
   S.simTick = 0;
   S.accumulator = 0;
@@ -406,7 +414,9 @@ function flap() {
   // Record input on the fixed simulation timeline,
   // not on the phone's wall clock.
   if (S.inputEvents.length < 12000) {
-    S.inputEvents.push(Math.round(S.simTick * FIXED_STEP_MS));
+    S.inputEvents.push(S.simTick + 1);
+  } else {
+    S.inputOverflow = true;
   }
 
   S.hero.vy = -330;
@@ -437,7 +447,8 @@ function die() {
 
       seed: S.seed,
       randomAlgorithm: 'mulberry32-v1',
-      inputEvents: S.inputEvents.slice()
+      inputEvents: S.inputEvents.slice(),
+      inputOverflow: S.inputOverflow
     }
   }));
     }
@@ -451,14 +462,16 @@ const muteBtn = {
 };
 
 canvas.addEventListener('pointerdown', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const px = (e.clientX - rect.left - offsetX) / scale;
+  const py = (e.clientY - rect.top - offsetY) / scale;
+
+  if (px < 0 || px >= W || py < 0 || py >= H) return;
+
   if (S.mode === 'over') {
     flap();
     return;
   }
-
-  const rect = canvas.getBoundingClientRect();
-  const px = (e.clientX - rect.left) / scale;
-  const py = (e.clientY - rect.top) / scale;
 
   muteBtn.y = H * 0.05;
 
