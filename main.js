@@ -108,11 +108,11 @@ function beep(freq, dur, type = 'square', vol = 0.06) {
 }
 
 function unlockAudio() {
+  if (S.mode !== 'play' || muted) return;
   if (!actx) {
     actx = new (window.AudioContext || window.webkitAudioContext)();
   }
-
-  if (!muted && music.paused) {
+  if (music.paused) {
     music.play().catch(() => {});
   }
 }
@@ -430,6 +430,7 @@ function die() {
   S.gameOverDispatched = true;
 
   S.mode = 'over';
+  music.pause();
   S.overT = 0;
   S.hero.vy = 0;
   S.shake = 8;
@@ -548,6 +549,7 @@ window.addEventListener('skybound:launch', (event) => {
 
 window.addEventListener('skybound:stop', () => {
   S.mode = 'suspended';
+  music.pause();
 
   if (S.hero) {
     S.hero.vy = 0;
@@ -555,6 +557,11 @@ window.addEventListener('skybound:stop', () => {
 
   S.accumulator = 0;
 });
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) music.pause();
+});
+window.addEventListener('pagehide', () => music.pause());
 
 // ---------- Update ----------
 function update(dt) {
