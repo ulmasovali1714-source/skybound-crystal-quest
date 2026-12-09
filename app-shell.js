@@ -44,6 +44,9 @@ const state = {
   tonWallet: null,
   tonError: '',
   toastTimer: 0,
+  bootstrapPromise: null,
+  bootstrapRetryTimer: 0,
+  bootstrapRetryCount: 0,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -51,7 +54,16 @@ const setText = (id, value) => { const el = $(id); if (el) el.textContent = valu
 const integer = (value) => Number.isSafeInteger(value) && value >= 0 ? value : null;
 const numberText = (value) => integer(value) === null ? '—' : value.toLocaleString();
 const randomKey = () => globalThis.crypto?.randomUUID?.() || `sb-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-const hasSecureSession = () => Boolean(API_BASE && state.initData);
+function syncTelegramSession() {
+  if (!tg) return;
+  if (typeof tg.initData === 'string') state.initData = tg.initData;
+  if (tg.initDataUnsafe?.user) state.telegramUser = tg.initDataUnsafe.user;
+}
+
+const hasSecureSession = () => {
+  syncTelegramSession();
+  return Boolean(API_BASE && state.initData);
+};
 
 function safeHttpsUrl(value) {
   if (typeof value !== 'string') return '';
@@ -150,25 +162,51 @@ function updateProfileFromResponse(data) {
   else if (typeof data?.user?.referralLink === 'string') state.referralLink = safeHttpsUrl(data.user.referralLink);
 }
 
-async function refreshBootstrap({ silent = false } = {}) {
+function refreshBootstrap({ silent = false } = {}) {
   if (!hasSecureSession()) {
     render();
-    return false;
+    return Promise.resolve(false);
   }
-  try {
-    const data = await apiRequest('/v1/me');
-    updateProfileFromResponse(data);
-    state.apiLoaded = true;
-    state.apiError = '';
-    render();
-    return true;
-  } catch (error) {
-    state.apiLoaded = false;
-    state.apiError = error.message;
-    render();
-    if (!silent) showToast(error.message);
-    return false;
+
+  if (state.bootstrapRetryTimer) {
+    window.clearTimeout(state.bootstrapRetryTimer);
+    state.bootstrapRetryTimer = 0;
   }
+
+  if (state.bootstrapPromise) return state.bootstrapPromise;
+
+  const request = (async () => {
+    try {
+      const data = await apiRequest('/v1/me');
+      updateProfileFromResponse(data);
+      state.apiLoaded = true;
+      state.apiError = '';
+      state.bootstrapRetryCount = 0;
+      render();
+      return true;
+    } catch (error) {
+      state.apiLoaded = false;
+      state.apiError = error.message;
+      render();
+      if (!silent) showToast(error.message);
+
+      const temporaryFailure = !error.status || error.status >= 500;
+      if (temporaryFailure && hasSecureSession() && state.bootstrapRetryCount < 2) {
+        state.bootstrapRetryCount += 1;
+        const delay = 2000 * state.bootstrapRetryCount;
+        state.bootstrapRetryTimer = window.setTimeout(() => {
+          state.bootstrapRetryTimer = 0;
+          void refreshBootstrap({ silent: true });
+        }, delay);
+      }
+      return false;
+    } finally {
+      if (state.bootstrapPromise === request) state.bootstrapPromise = null;
+    }
+  })();
+
+  state.bootstrapPromise = request;
+  return request;
 }
 
 function showToast(message) {
@@ -914,13 +952,19 @@ function wireEvents() {
 
   window.addEventListener('skybound:gameover', onGameOver);
 
-  window.addEventListener('online', () => {
+  const refreshWhenActive = () => {
+    if (document.visibilityState === 'hidden') return;
+    syncTelegramSession();
     if (state.pendingFinish) {
       void retryPendingFinish();
     } else if (hasSecureSession()) {
       void refreshBootstrap({ silent: true });
     }
-  });
+  };
+
+  document.addEventListener('visibilitychange', refreshWhenActive);
+  window.addEventListener('pageshow', refreshWhenActive);
+  window.addEventListener('online', refreshWhenActive);
 }
 
 async function loadScreenAssets() {
