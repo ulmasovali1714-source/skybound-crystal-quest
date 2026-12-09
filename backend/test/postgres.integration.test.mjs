@@ -48,7 +48,7 @@ test('PostgreSQL API services enforce ticket, daily, referral and unverified-sco
 
     const result = await services.finishGame(inviter, firstRun.runId, {
       score: 20, crystals: 5, elapsedMs: 1200, seed: firstRun.seed,
-      randomAlgorithm: 'mulberry32-v1', inputEvents: [0, 600],
+      randomAlgorithm: 'mulberry32-v1', inputEvents: [0, 36],
     });
     assert.equal(result.verified, false);
     assert.equal(result.awardedCrystals, 0);

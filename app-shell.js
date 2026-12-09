@@ -710,6 +710,7 @@ function onGameOver(event) {
     seed: integer(report.seed),
     randomAlgorithm: String(report.randomAlgorithm || ''),
     inputEvents: Array.isArray(report.inputEvents) ? report.inputEvents.slice(0, 12000) : [],
+  inputOverflow: report.inputOverflow === true,
   };
 
   // Preserve the run and report until the server confirms receipt.

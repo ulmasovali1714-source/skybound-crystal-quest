@@ -155,5 +155,9 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
 @keyframes halo-spin { to { transform: rotate(405deg); } }
 @keyframes star-drift { to { background-position: 95px 180px; } }
 @keyframes sparkle-pulse { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
-@keyframes hero-hover { 0%,100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-5px) rotate(1deg)
+@keyframes hero-hover {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-5px) rotate(1deg); }
+}
+
 .hero-banner-art img { position: absolute; width: 205%; height: 205%; max-width: none; object-fit: fill; left: 0; top: 0; image-rendering: pixelated; animation: hero-hover 2.8s ease-in-out infinite; }

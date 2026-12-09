@@ -1,5 +1,6 @@
 
 // SKYBOUND: CRYSTAL QUEST
+import { createRunState, stepRun, specialPose as sharedSpecialPose, RANDOM_ALGORITHM } from "./shared/skybound-rules.mjs";
 const W = 360;
 const FIXED_DT = 1 / 60;
 const FIXED_STEP_MS = 1000 / 60;
@@ -179,6 +180,8 @@ const S = {
   rngState: 1,
   inputEvents: [],
     inputOverflow: false,
+    pendingFlaps: 0,
+    gameOverDispatched: false,
 
   // Number of completed fixed simulation steps.
   simTick: 0,
@@ -225,6 +228,8 @@ function reset() {
   S.rngState = 1;
   S.inputEvents = [];
   S.inputOverflow = false;
+  S.pendingFlaps = 0;
+  S.gameOverDispatched = false;
 
   S.simTick = 0;
   S.accumulator = 0;
@@ -365,25 +370,21 @@ function spawnPillar() {
 }
 
 function specialPose(obstacle) {
-  const sx = obstacle.x - S.scroll;
+  const position = sharedSpecialPose(S, obstacle);
 
   if (obstacle.type === 'saw') {
-    const swing =
-      Math.sin(S.t * 1.38 + obstacle.phase) * 0.43 +
-      Math.sin(S.t * 0.57 + obstacle.phase) * 0.055;
+    const anchorX = obstacle.x - S.scroll;
 
     return {
-      x: sx + Math.sin(swing) * obstacle.length,
-      y: obstacle.anchorY + Math.cos(swing) * obstacle.length,
+      ...position,
       rotation: S.t * 3.15 + obstacle.phase,
-      anchorX: sx,
+      anchorX,
       anchorY: obstacle.anchorY
     };
   }
 
   return {
-    x: sx + Math.sin(S.t * 0.76 + obstacle.phase) * 24,
-    y: obstacle.baseY + Math.sin(S.t * 1.28 + obstacle.phase) * 54,
+    ...position,
     rotation: S.t * 2.4 + obstacle.phase
   };
 }
@@ -419,13 +420,14 @@ function flap() {
     S.inputOverflow = true;
   }
 
-  S.hero.vy = -330;
+  S.pendingFlaps += 1;
   beep(320, 0.08, 'triangle', 0.05);
   burst(S.hero.x - 10, S.hero.y + 6, '#ffffff', 5, 60);
 }
 
 function die() {
-  if (S.mode !== 'play') return;
+  if (S.gameOverDispatched || (S.mode !== "play" && S.mode !== "over")) return;
+  S.gameOverDispatched = true;
 
   S.mode = 'over';
   S.overT = 0;
@@ -446,7 +448,7 @@ function die() {
       elapsedMs: Math.round(S.simTick * FIXED_STEP_MS),
 
       seed: S.seed,
-      randomAlgorithm: 'mulberry32-v1',
+      randomAlgorithm: RANDOM_ALGORITHM,
       inputEvents: S.inputEvents.slice(),
       inputOverflow: S.inputOverflow
     }
@@ -517,7 +519,13 @@ window.addEventListener('skybound:launch', (event) => {
       ? runSeed >>> 0
       : 1;
 
-  S.rngState = S.seed;
+  const launchRunId = S.runId;
+  Object.assign(S, createRunState(S.seed));
+  S.runId = launchRunId;
+  S.pendingFlaps = 0;
+  S.gameOverDispatched = false;
+  S.inputEvents = [0];
+  S.inputOverflow = false;
 
   // Keep a monotonic start reference for local timing if needed.
   S.runStartedAt = performance.now();
@@ -532,9 +540,7 @@ window.addEventListener('skybound:launch', (event) => {
 
   unlockAudio();
 
-  S.inputEvents.push(0);
 
-  S.hero.vy = -330;
 
   beep(320, 0.08, 'triangle', 0.05);
   burst(S.hero.x - 10, S.hero.y + 6, '#ffffff', 5, 60);
@@ -552,11 +558,8 @@ window.addEventListener('skybound:stop', () => {
 
 // ---------- Update ----------
 function update(dt) {
-  const h = S.hero;
-
   if (S.mode === 'over') {
     // Let only the brief impact feedback and retry hint settle.
-    // The course, player, score, and moving hazards remain frozen.
     S.overT += dt;
     S.shake = Math.max(0, S.shake - dt * 40);
     S.flash = Math.max(0, S.flash - dt * 3);
@@ -571,143 +574,70 @@ function update(dt) {
 
   if (S.mode !== 'play') return;
 
-  // One simulation tick has now been completed.
-  S.simTick += 1;
-
-  S.t += dt;
-
-  S.safeTime = Math.max(0, S.safeTime - dt);
   S.banner = Math.max(0, S.banner - dt);
   S.specialBanner = Math.max(0, S.specialBanner - dt);
   S.shake = Math.max(0, S.shake - dt * 40);
   S.flash = Math.max(0, S.flash - dt * 3);
 
-  S.scroll += speed() * dt;
+  const previousScore = S.score;
+  const previousWorldIdx = S.worldIdx;
+  const previousGemStates = new Map(
+    S.gems.map((gem) => [gem, gem.got])
+  );
 
-  h.vy += 980 * dt;
-  h.y += h.vy * dt;
+  const flapCount = S.pendingFlaps;
+  S.pendingFlaps = 0;
 
-  h.rot = Math.max(-0.5, Math.min(1.2, h.vy / 500));
-  h.frame += dt * (h.vy < 0 ? 18 : 8);
+  const result = stepRun(S, flapCount);
 
-  while (S.spawnX - S.scroll < W + 80) {
-    spawnPillar();
+  if (S.score > previousScore) {
+    beep(660, 0.1, 'square', 0.04);
   }
 
-  if (h.y > H - 20 || h.y < -40) {
-    die();
-    return;
+  if (S.worldIdx !== previousWorldIdx) {
+    S.banner = 2.5;
+    S.flash = 0.6;
   }
 
-  for (const p of S.pillars) {
-    if (p.moving) {
-      p.gy = p.baseGy + Math.sin(S.t * 1.6 + p.phase) * 35;
-    }
-
-    const sx = p.x - S.scroll;
-
-    // Check collisions before scoring.
-    const r = 11;
-
-    if (
-      S.safeTime <= 0 &&
-      h.x + r > sx + 6 &&
-      h.x - r < sx + p.w - 6 &&
-      (h.y - r < p.gy || h.y + r > p.gy + p.gap)
-    ) {
-      die();
-      return;
-    }
-
-    if (!p.passed && sx + p.w < h.x) {
-      p.passed = true;
-      S.score++;
-
-      beep(660, 0.1, 'square', 0.04);
-
-      if (S.score === 50 && !S.sawSpawned) {
-        S.sawSpawned = true;
-        spawnSpecial('saw', S.scroll + W + 22);
-      }
-
-      if (S.score === 100 && !S.bladeSpawned) {
-        S.bladeSpawned = true;
-        spawnSpecial('blade', S.scroll + W + 22);
-      }
-
-      const wi = Math.min(
-        WORLDS.length - 1,
-        Math.floor(S.score / WORLD_LEN)
-      );
-
-      if (wi !== S.worldIdx) {
-        S.worldIdx = wi;
-        S.banner = 2.5;
-        S.flash = 0.6;
-      }
+  for (const gem of S.gems) {
+    if (gem.got && previousGemStates.get(gem) !== true) {
+      const gx = gem.x - S.scroll;
+      playSfx(sfxPickup);
+      burst(gx, gem.y, '#7ff6ff', 14);
+      burst(gx, gem.y, '#ff7ae0', 8);
     }
   }
 
+  // Keep special-obstacle sparks as visual-only effects.
   for (const obstacle of S.specials) {
-    const pose = specialPose(obstacle);
+    if (typeof obstacle.sparkTimer !== 'number') {
+      obstacle.sparkTimer = 0;
+    }
 
     obstacle.sparkTimer -= dt;
 
     if (obstacle.sparkTimer <= 0) {
+      const pose = specialPose(obstacle);
       const color =
         obstacle.type === 'saw' ? '#75f5ff' : '#ff83f0';
 
       burst(pose.x, pose.y, color, 2, 24);
-
       obstacle.sparkTimer = 0.3 + Math.random() * 0.28;
     }
-
-    if (
-      S.safeTime <= 0 &&
-      Math.hypot(pose.x - h.x, pose.y - h.y) <
-        obstacle.radius + 11
-    ) {
-      die();
-      return;
-    }
   }
 
-  for (const g of S.gems) {
-    if (g.got) continue;
-
-    const gx = g.x - S.scroll;
-
-    if (Math.hypot(gx - h.x, g.y - h.y) < 26) {
-      g.got = true;
-      S.crystals += 1;
-
-      playSfx(sfxPickup);
-
-      burst(gx, g.y, '#7ff6ff', 14);
-      burst(gx, g.y, '#ff7ae0', 8);
-    }
+  for (const particle of S.parts) {
+    particle.x += particle.vx * dt;
+    particle.y += particle.vy * dt;
+    particle.vy += 200 * dt;
+    particle.life -= dt;
   }
 
-  S.pillars = S.pillars.filter(
-    (p) => p.x - S.scroll > -100
-  );
+  S.parts = S.parts.filter((particle) => particle.life > 0);
 
-  S.specials = S.specials.filter(
-    (o) => o.x - S.scroll > -150
-  );
-
-  S.gems = S.gems.filter(
-    (g) => g.x - S.scroll > -40
-  );
-
-  for (const p of S.parts) {
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    p.vy += 200 * dt;
-    p.life -= dt;
+  if (result.died) {
+    die();
   }
-
-  S.parts = S.parts.filter((p) => p.life > 0);
 }
 
 // ---------- Draw ----------

@@ -12,18 +12,22 @@ export function validateClientReport(report, runSeed, nowMs = Date.now(), starte
   if (startedAt instanceof Date && nowMs - startedAt.getTime() > maxRunMs + 60_000) {
     throw new HttpError(422, 'RUN_EXPIRED', 'The game run has expired.');
   }
-  if (!Array.isArray(report.inputEvents) || report.inputEvents.length < 1 || report.inputEvents.length > 12_000) {
-    throw new HttpError(422, 'INVALID_INPUT_EVENTS', 'The run input event list is invalid.');
+  if (report.inputOverflow !== undefined && typeof report.inputOverflow !== "boolean") {
+    throw new HttpError(422, "INVALID_INPUT_EVENTS", "The run input event list is invalid.");
   }
-  let previous = -1;
-  for (const elapsed of report.inputEvents) {
-    if (!safeInteger(elapsed, { max: report.elapsedMs }) || elapsed < previous) {
-      throw new HttpError(422, 'INVALID_INPUT_EVENTS', 'The run input event list is invalid.');
+  if (!Array.isArray(report.inputEvents) || report.inputEvents.length < 1 || report.inputEvents.length > 12_000) {
+    throw new HttpError(422, "INVALID_INPUT_EVENTS", "The run input event list is invalid.");
+  }
+  const finalTick = Math.round(report.elapsedMs * 60 / 1000);
+  let previousTick = -1;
+  for (const tick of report.inputEvents) {
+    if (!safeInteger(tick, { max: finalTick }) || tick < previousTick) {
+      throw new HttpError(422, "INVALID_INPUT_EVENTS", "The run input event list is invalid.");
     }
-    previous = elapsed;
+    previousTick = tick;
   }
   if (report.inputEvents[0] !== 0) {
-    throw new HttpError(422, 'INVALID_INPUT_EVENTS', 'The run input event list is invalid.');
+    throw new HttpError(422, "INVALID_INPUT_EVENTS", "The run input event list is invalid.");
   }
   return Object.freeze({
     score: report.score,
@@ -32,6 +36,7 @@ export function validateClientReport(report, runSeed, nowMs = Date.now(), starte
     seed: report.seed,
     randomAlgorithm: report.randomAlgorithm,
     inputEvents: report.inputEvents,
+    inputOverflow: report.inputOverflow === true,
   });
 }
 
