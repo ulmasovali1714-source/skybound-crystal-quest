@@ -48,7 +48,7 @@ function loadImage(src) {
 }
 
 const IMG = {
-  hero: loadImage('assets/hero-fly.webp'),
+  hero: loadImage('assets/hero-fly-neon-ready.png'),
   sky: loadImage('assets/sky-bg.webp'),
   islands: loadImage('assets/islands-layer.webp'),
   pillar: loadImage('assets/crystal-pillar.webp'),
@@ -58,10 +58,10 @@ const IMG = {
 };
 
 const HERO_FRAMES = [
-  { x: 0, y: 0, w: 305, h: 295 },
-  { x: 309, y: 0, w: 286, h: 231 },
-  { x: 0, y: 299, w: 307, h: 262 },
-  { x: 311, y: 299, w: 293, h: 241 },
+  { x: 38, y: 257, w: 435, h: 423 },
+  { x: 528, y: 335, w: 480, h: 345 },
+  { x: 1052, y: 364, w: 455, h: 316 },
+  { x: 1565, y: 365, w: 454, h: 315 },
 ];
 
 const ready = (img) => img.complete && img.naturalWidth > 0;
@@ -890,23 +890,17 @@ function drawHero() {
 
   if (ready(img)) {
     const fr = HERO_FRAMES[Math.floor(h.frame) % 4];
-
     const dw = 58;
     const dh = dw * (fr.h / fr.w);
 
+    ctx.imageSmoothingEnabled = true;
     ctx.drawImage(
       img,
-      fr.x,
-      fr.y,
-      fr.w,
-      fr.h,
-      -dw / 2,
-      -dh / 2,
-      dw,
-      dh
+      fr.x, fr.y, fr.w, fr.h,
+      -dw / 2, -dh / 2, dw, dh
     );
   } else {
-    ctx.fillStyle = '#ffcc44';
+    ctx.fillStyle = "#ffcc44";
     ctx.fillRect(-12, -10, 24, 20);
   }
 
