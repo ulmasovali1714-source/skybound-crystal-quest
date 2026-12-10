@@ -49,7 +49,7 @@ function loadImage(src) {
 
 const IMG = {
   hero: loadImage('assets/hero-fly-neon-ready.png'),
-  sky: loadImage('assets/sky-bg.webp'),
+  sky: loadImage('assets/sky-bg-premium.png'),
   islands: loadImage('assets/islands-layer.webp'),
   pillar: loadImage('assets/crystal-pillar.webp'),
   gem: loadImage('assets/crystal-gem.webp'),
@@ -120,32 +120,34 @@ function unlockAudio() {
 // ---------- Worlds ----------
 const WORLDS = [
   {
-    name: 'Twilight Skies',
+    name: 'Crystal Kingdom',
     tint: null,
-    fog: '#b28cff',
-    particle: '#fff6b0'
+    fog: '#a78bfa',
+    particle: '#c4b5fd'
   },
   {
-    name: 'Emerald Falls',
-    tint: 'rgba(40,200,140,0.22)',
-    fog: '#7dffc8',
-    particle: '#c8ffd8'
+    name: 'Shadow Mines',
+    tint: 'rgba(78,55,125,0.16)',
+    fog: '#8b6fc1',
+    particle: '#b8a4ef'
   },
   {
-    name: 'Ember Peaks',
-    tint: 'rgba(255,90,30,0.28)',
-    fog: '#ff8a50',
-    particle: '#ffb040'
+    name: 'Astral City',
+    tint: 'rgba(43,74,130,0.14)',
+    fog: '#7d9ce8',
+    particle: '#a9c7ff'
   },
   {
-    name: 'Frost Aurora',
-    tint: 'rgba(120,200,255,0.28)',
-    fog: '#bff0ff',
-    particle: '#ffffff'
+    name: 'Eternal Void',
+    tint: 'rgba(95,45,130,0.16)',
+    fog: '#bd75e8',
+    particle: '#e0b5ff'
   },
 ];
 
-const WORLD_LEN = 10;
+const VISUAL_WORLD_LEN = 100;
+const visualWorldIdx = () =>
+  Math.min(WORLDS.length - 1, Math.floor(S.score / VISUAL_WORLD_LEN));
 
 // ---------- State ----------
 const S = {
@@ -587,7 +589,7 @@ function update(dt) {
   S.flash = Math.max(0, S.flash - dt * 3);
 
   const previousScore = S.score;
-  const previousWorldIdx = S.worldIdx;
+  const previousVisualWorldIdx = visualWorldIdx();
   const previousGemStates = new Map(
     S.gems.map((gem) => [gem, gem.got])
   );
@@ -601,7 +603,7 @@ function update(dt) {
     beep(660, 0.1, 'square', 0.04);
   }
 
-  if (S.worldIdx !== previousWorldIdx) {
+  if (visualWorldIdx() !== previousVisualWorldIdx) {
     S.banner = 2.5;
     S.flash = 0.6;
   }
@@ -664,6 +666,30 @@ function drawLayer(img, factor, y, hgt, alpha = 1) {
   ctx.globalAlpha = 1;
 }
 
+function drawSkyCover(img) {
+  if (!ready(img)) return;
+
+  const imageRatio = img.naturalWidth / img.naturalHeight;
+  const viewRatio = W / H;
+  let sx = 0;
+  let sy = 0;
+  let sw = img.naturalWidth;
+  let sh = img.naturalHeight;
+
+  if (imageRatio > viewRatio) {
+    sw = img.naturalHeight * viewRatio;
+    sx = (img.naturalWidth - sw) / 2;
+  } else {
+    sh = img.naturalWidth / viewRatio;
+    sy = (img.naturalHeight - sh) / 2;
+  }
+
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
+  ctx.restore();
+}
+
 function drawPillar(p) {
   const sx = Math.round(p.x - S.scroll);
   const img = IMG.pillar;
@@ -673,7 +699,7 @@ function drawPillar(p) {
 
   ctx.save();
 
-  ctx.shadowColor = WORLDS[S.worldIdx].fog;
+  ctx.shadowColor = WORLDS[visualWorldIdx()].fog;
   ctx.shadowBlur = 14;
 
   if (ready(img)) {
@@ -699,7 +725,7 @@ function drawPillar(p) {
   ctx.restore();
 
   // Glowing gap edges.
-  ctx.fillStyle = WORLDS[S.worldIdx].fog;
+  ctx.fillStyle = WORLDS[visualWorldIdx()].fog;
   ctx.globalAlpha = 0.5 + Math.sin(S.t * 4) * 0.2;
 
   ctx.fillRect(sx + 4, top - 3, p.w - 8, 3);
@@ -927,7 +953,7 @@ function pixelText(
 
 // ---------- Main Drawing ----------
 function draw() {
-  const world = WORLDS[S.worldIdx];
+  const world = WORLDS[visualWorldIdx()];
 
   ctx.save();
 
@@ -936,18 +962,15 @@ function draw() {
       (Math.random() - 0.5) * S.shake,
       (Math.random() - 0.5) * S.shake
     );
-  }
-
-  // Sky.
+    }
+// Premium sky: centered cover, without horizontal tiling.
   if (ready(IMG.sky)) {
-    drawLayer(IMG.sky, 0.05, 0, H);
+    drawSkyCover(IMG.sky);
   } else {
-    ctx.fillStyle = '#2a1650';
+    ctx.fillStyle = '#090714';
     ctx.fillRect(0, 0, W, H);
   }
 
-  drawLayer(IMG.islands, 0.2, H * 0.35, H * 0.35, 0.65);
-  drawLayer(IMG.islands, 0.45, H * 0.58, H * 0.45, 1);
 
   if (world.tint) {
     ctx.fillStyle = world.tint;
@@ -1082,7 +1105,7 @@ function drawHUD(world) {
     ctx.globalAlpha = Math.min(1, S.banner);
 
     pixelText(
-      `WORLD ${S.worldIdx + 1}`,
+      `WORLD ${visualWorldIdx() + 1}`,
       W / 2,
       H * 0.3,
       16,
