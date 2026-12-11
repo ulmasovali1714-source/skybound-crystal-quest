@@ -58,6 +58,7 @@ const IMG = {
   crystalSawFallback: loadImage('assets/hanging-crystal-saw.webp'),
   crystalSawBlade: loadImage('assets/crystal-saw-blade-premium.png'),
   crystalSawMount: loadImage('assets/crystal-saw-mount-premium.png'),
+  crystalBladePremium: loadImage('assets/giant-crystal-blade-premium.png'),
   crystalBlade: loadImage('assets/giant-crystal-blade.webp'),
 };
 
@@ -840,7 +841,7 @@ function drawSpecial(obstacle) {
   const isSaw = obstacle.type === 'saw';
   const img = isSaw
     ? (ready(IMG.crystalSawBlade) ? IMG.crystalSawBlade : IMG.crystalSawFallback)
-    : IMG.crystalBlade;
+    : (ready(IMG.crystalBladePremium) ? IMG.crystalBladePremium : IMG.crystalBlade);
 
   const size = isSaw ? 88 : 104;
   const glow = isSaw ? '#4deaff' : '#ff58e6';
@@ -892,7 +893,12 @@ function drawSpecial(obstacle) {
   ctx.shadowBlur = 20;
 
   if (ready(img)) {
-    ctx.drawImage(img, -size / 2, -size / 2, size, size);
+    if (isSaw) {
+      ctx.drawImage(img, -size / 2, -size / 2, size, size);
+    } else {
+      const width = size * img.naturalWidth / img.naturalHeight;
+      ctx.drawImage(img, -width / 2, -size / 2, width, size);
+    }
   } else if (isSaw) {
     ctx.fillStyle = '#75839b';
     ctx.strokeStyle = '#17213a';
