@@ -692,48 +692,136 @@ function drawSkyCover(img) {
 
 function drawPillar(p) {
   const sx = Math.round(p.x - S.scroll);
-  const img = IMG.pillar;
-
   const top = p.gy;
   const bot = p.gy + p.gap;
+  const fog = WORLDS[visualWorldIdx()].fog;
 
   ctx.save();
 
-  ctx.shadowColor = WORLDS[visualWorldIdx()].fog;
-  ctx.shadowBlur = 14;
+  function drawSegment(y, h, capAtBottom) {
+    if (h <= 0) return;
 
-  if (ready(img)) {
-    const ph = img.naturalHeight * (p.w / img.naturalWidth);
+    const x = sx;
+    const w = p.w;
+    const capH = Math.min(22, h * 0.3);
 
-    for (let y = top; y > -ph; y -= ph) {
+    ctx.save();
+
+    const stone = ctx.createLinearGradient(x, 0, x + w, 0);
+    stone.addColorStop(0, '#090817');
+    stone.addColorStop(0.2, '#21183d');
+    stone.addColorStop(0.5, '#302052');
+    stone.addColorStop(0.8, '#17112f');
+    stone.addColorStop(1, '#080714');
+
+    ctx.fillStyle = stone;
+    ctx.fillRect(x + 5, y, w - 10, h);
+
+    ctx.fillStyle = '#0b091b';
+    ctx.fillRect(x + 1, y, 7, h);
+    ctx.fillRect(x + w - 8, y, 7, h);
+
+    ctx.strokeStyle = '#6650a0';
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(x + 8, y);
+    ctx.lineTo(x + 8, y + h);
+    ctx.moveTo(x + w - 8, y);
+    ctx.lineTo(x + w - 8, y + h);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    const innerTop = y + 12;
+    const innerBottom = y + h - 12;
+    const crystalH = Math.min(76, Math.max(0, innerBottom - innerTop));
+
+    if (crystalH > 18) {
+      const cy = innerTop + (innerBottom - innerTop - crystalH) / 2;
+      const cx = x + w / 2;
+
       ctx.save();
-      ctx.translate(sx, y);
-      ctx.scale(1, -1);
-      ctx.drawImage(img, 0, 0, p.w, ph);
+      ctx.shadowColor = '#a52cff';
+      ctx.shadowBlur = 13;
+
+      const crystal = ctx.createLinearGradient(cx - 10, cy, cx + 10, cy + crystalH);
+      crystal.addColorStop(0, '#f0a4ff');
+      crystal.addColorStop(0.35, '#c12cff');
+      crystal.addColorStop(1, '#4c168f');
+
+      ctx.fillStyle = crystal;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + 10, cy + 13);
+      ctx.lineTo(cx + 8, cy + crystalH - 12);
+      ctx.lineTo(cx, cy + crystalH);
+      ctx.lineTo(cx - 8, cy + crystalH - 12);
+      ctx.lineTo(cx - 10, cy + 13);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#ed9cff';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + 7);
+      ctx.lineTo(cx, cy + crystalH - 9);
+      ctx.stroke();
       ctx.restore();
     }
 
-    for (let y = bot; y < H; y += ph) {
-      ctx.drawImage(img, sx, y, p.w, ph);
-    }
-  } else {
-    ctx.fillStyle = '#3a2a5a';
-    ctx.fillRect(sx, 0, p.w, top);
-    ctx.fillRect(sx, bot, p.w, H - bot);
+    const capY = capAtBottom ? y + h - capH : y;
+    ctx.shadowColor = '#9b36ff';
+    ctx.shadowBlur = 9;
+    ctx.fillStyle = '#21163b';
+    ctx.fillRect(x, capY, w, capH);
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = '#594080';
+    ctx.fillRect(x + 3, capY + 2, w - 6, 3);
+
+    ctx.fillStyle = '#100c25';
+    ctx.fillRect(x + 4, capY + 7, w - 8, capH - 9);
+
+    ctx.strokeStyle = '#9b54e8';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x + 2, capY + 1);
+    ctx.lineTo(x + w / 2, capY + capH - 2);
+    ctx.lineTo(x + w - 2, capY + 1);
+    ctx.stroke();
+
+    ctx.fillStyle = '#d34bff';
+    ctx.shadowColor = '#c32bff';
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.moveTo(x + w / 2, capY + 5);
+    ctx.lineTo(x + w / 2 + 6, capY + capH / 2);
+    ctx.lineTo(x + w / 2, capY + capH - 5);
+    ctx.lineTo(x + w / 2 - 6, capY + capH / 2);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
   }
+
+  drawSegment(0, top, true);
+  drawSegment(bot, H - bot, false);
 
   ctx.restore();
 
-  // Glowing gap edges.
-  ctx.fillStyle = WORLDS[visualWorldIdx()].fog;
-  ctx.globalAlpha = 0.5 + Math.sin(S.t * 4) * 0.2;
-
-  ctx.fillRect(sx + 4, top - 3, p.w - 8, 3);
-  ctx.fillRect(sx + 4, bot, p.w - 8, 3);
-
-  ctx.globalAlpha = 1;
+  ctx.save();
+  ctx.fillStyle = fog;
+  ctx.globalAlpha = 0.28 + Math.sin(S.t * 4) * 0.08;
+  ctx.shadowColor = fog;
+  ctx.shadowBlur = 8;
+  ctx.fillRect(sx + 5, top - 2, p.w - 10, 2);
+  ctx.fillRect(sx + 5, bot, p.w - 10, 2);
+  ctx.restore();
 }
-
 function drawChain(pose) {
   const dx = pose.x - pose.anchorX;
   const dy = pose.y - pose.anchorY;
@@ -956,6 +1044,11 @@ function draw() {
   const world = WORLDS[visualWorldIdx()];
 
   ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, W, H);
+  ctx.clip();
+
+  ctx.save();
 
   if (S.shake > 0) {
     ctx.translate(
@@ -1071,6 +1164,7 @@ function draw() {
   }
 
   drawHUD(world);
+  ctx.restore();
 }
 
 // ---------- HUD ----------
