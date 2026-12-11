@@ -54,7 +54,8 @@ const IMG = {
   pillar: loadImage('assets/crystal-pillar-premium.png'),
   pillarFallback: loadImage('assets/crystal-pillar.webp'),
   gem: loadImage('assets/crystal-gem.webp'),
-  crystalSaw: loadImage('assets/hanging-crystal-saw.webp'),
+  crystalSaw: loadImage('assets/hanging-crystal-saw-premium.png'),
+  crystalSawFallback: loadImage('assets/hanging-crystal-saw.webp'),
   crystalBlade: loadImage('assets/giant-crystal-blade.webp'),
 };
 
@@ -835,7 +836,9 @@ function drawSpecial(obstacle) {
   const pose = specialPose(obstacle);
 
   const isSaw = obstacle.type === 'saw';
-  const img = isSaw ? IMG.crystalSaw : IMG.crystalBlade;
+  const img = isSaw
+    ? (ready(IMG.crystalSaw) ? IMG.crystalSaw : IMG.crystalSawFallback)
+    : IMG.crystalBlade;
 
   const size = isSaw ? 88 : 104;
   const glow = isSaw ? '#4deaff' : '#ff58e6';
