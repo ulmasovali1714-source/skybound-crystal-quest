@@ -230,6 +230,7 @@ function navigate(page) {
 
 function showPage(page) {
   state.page = page;
+  $('app-shell')?.classList.toggle('game-mode', page === 'game');
   document.querySelectorAll('.page').forEach((section) => {
     const active = section.id === `page-${page}`;
     section.classList.toggle('active', active);
