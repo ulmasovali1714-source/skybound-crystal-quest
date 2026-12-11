@@ -696,9 +696,15 @@ function drawPillar(p) {
   const top = p.gy;
   const bot = p.gy + p.gap;
   const fog = WORLDS[visualWorldIdx()].fog;
-  const img = ready(IMG.pillar) ? IMG.pillar : IMG.pillarFallback;
+  const isPremium = ready(IMG.pillar);
+  const img = isPremium ? IMG.pillar : IMG.pillarFallback;
 
   if (!ready(img)) return;
+
+  const sourceX = isPremium ? 354 : 0;
+  const sourceWidth = isPremium ? 317 : img.naturalWidth;
+  const visualWidth = 96;
+  const visualX = sx + (p.w - visualWidth) / 2;
 
   ctx.save();
   ctx.imageSmoothingEnabled = true;
@@ -714,19 +720,19 @@ function drawPillar(p) {
     ctx.save();
 
     if (capAtBottom) {
-      ctx.drawImage(img, 0, img.naturalHeight - sourceCap, img.naturalWidth, sourceCap,
-        sx, y, p.w, destCap);
-      ctx.drawImage(img, 0, sourceCap, img.naturalWidth, sourceMiddle,
-        sx, y + destCap, p.w, destMiddle);
-      ctx.drawImage(img, 0, 0, img.naturalWidth, sourceCap,
-        sx, y + h - destCap, p.w, destCap);
+      ctx.drawImage(img, sourceX, img.naturalHeight - sourceCap, sourceWidth, sourceCap,
+        visualX, y, visualWidth, destCap);
+      ctx.drawImage(img, sourceX, sourceCap, sourceWidth, sourceMiddle,
+        visualX, y + destCap, visualWidth, destMiddle);
+      ctx.drawImage(img, sourceX, 0, sourceWidth, sourceCap,
+        visualX, y + h - destCap, visualWidth, destCap);
     } else {
-      ctx.drawImage(img, 0, 0, img.naturalWidth, sourceCap,
-        sx, y, p.w, destCap);
-      ctx.drawImage(img, 0, sourceCap, img.naturalWidth, sourceMiddle,
-        sx, y + destCap, p.w, destMiddle);
-      ctx.drawImage(img, 0, img.naturalHeight - sourceCap, img.naturalWidth, sourceCap,
-        sx, y + h - destCap, p.w, destCap);
+      ctx.drawImage(img, sourceX, 0, sourceWidth, sourceCap,
+        visualX, y, visualWidth, destCap);
+      ctx.drawImage(img, sourceX, sourceCap, sourceWidth, sourceMiddle,
+        visualX, y + destCap, visualWidth, destMiddle);
+      ctx.drawImage(img, sourceX, img.naturalHeight - sourceCap, sourceWidth, sourceCap,
+        visualX, y + h - destCap, visualWidth, destCap);
     }
 
     ctx.restore();
