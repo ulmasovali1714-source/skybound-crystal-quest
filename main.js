@@ -51,7 +51,8 @@ const IMG = {
   hero: loadImage('assets/hero-fly-neon-ready.png'),
   sky: loadImage('assets/sky-bg-premium.png'),
   islands: loadImage('assets/islands-layer.webp'),
-  pillar: loadImage('assets/crystal-pillar.webp'),
+  pillar: loadImage('assets/crystal-pillar-premium.png'),
+  pillarFallback: loadImage('assets/crystal-pillar.webp'),
   gem: loadImage('assets/crystal-gem.webp'),
   crystalSaw: loadImage('assets/hanging-crystal-saw.webp'),
   crystalBlade: loadImage('assets/giant-crystal-blade.webp'),
@@ -695,122 +696,44 @@ function drawPillar(p) {
   const top = p.gy;
   const bot = p.gy + p.gap;
   const fog = WORLDS[visualWorldIdx()].fog;
+  const img = ready(IMG.pillar) ? IMG.pillar : IMG.pillarFallback;
+
+  if (!ready(img)) return;
 
   ctx.save();
+  ctx.imageSmoothingEnabled = true;
 
   function drawSegment(y, h, capAtBottom) {
     if (h <= 0) return;
 
-    const x = sx;
-    const w = p.w;
-    const capH = Math.min(22, h * 0.3);
+    const sourceCap = img.naturalHeight * 0.18;
+    const sourceMiddle = img.naturalHeight - sourceCap * 2;
+    const destCap = Math.min(22, h * 0.25);
+    const destMiddle = h - destCap * 2;
 
     ctx.save();
 
-    const stone = ctx.createLinearGradient(x, 0, x + w, 0);
-    stone.addColorStop(0, '#090817');
-    stone.addColorStop(0.2, '#21183d');
-    stone.addColorStop(0.5, '#302052');
-    stone.addColorStop(0.8, '#17112f');
-    stone.addColorStop(1, '#080714');
-
-    ctx.fillStyle = stone;
-    ctx.fillRect(x + 5, y, w - 10, h);
-
-    ctx.fillStyle = '#0b091b';
-    ctx.fillRect(x + 1, y, 7, h);
-    ctx.fillRect(x + w - 8, y, 7, h);
-
-    ctx.strokeStyle = '#6650a0';
-    ctx.lineWidth = 1;
-    ctx.globalAlpha = 0.8;
-    ctx.beginPath();
-    ctx.moveTo(x + 8, y);
-    ctx.lineTo(x + 8, y + h);
-    ctx.moveTo(x + w - 8, y);
-    ctx.lineTo(x + w - 8, y + h);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-
-    const innerTop = y + 12;
-    const innerBottom = y + h - 12;
-    const crystalH = Math.min(76, Math.max(0, innerBottom - innerTop));
-
-    if (crystalH > 18) {
-      const cy = innerTop + (innerBottom - innerTop - crystalH) / 2;
-      const cx = x + w / 2;
-
-      ctx.save();
-      ctx.shadowColor = '#a52cff';
-      ctx.shadowBlur = 13;
-
-      const crystal = ctx.createLinearGradient(cx - 10, cy, cx + 10, cy + crystalH);
-      crystal.addColorStop(0, '#f0a4ff');
-      crystal.addColorStop(0.35, '#c12cff');
-      crystal.addColorStop(1, '#4c168f');
-
-      ctx.fillStyle = crystal;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + 10, cy + 13);
-      ctx.lineTo(cx + 8, cy + crystalH - 12);
-      ctx.lineTo(cx, cy + crystalH);
-      ctx.lineTo(cx - 8, cy + crystalH - 12);
-      ctx.lineTo(cx - 10, cy + 13);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = '#ed9cff';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-
-      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
-      ctx.beginPath();
-      ctx.moveTo(cx, cy + 7);
-      ctx.lineTo(cx, cy + crystalH - 9);
-      ctx.stroke();
-      ctx.restore();
+    if (capAtBottom) {
+      ctx.drawImage(img, 0, img.naturalHeight - sourceCap, img.naturalWidth, sourceCap,
+        sx, y, p.w, destCap);
+      ctx.drawImage(img, 0, sourceCap, img.naturalWidth, sourceMiddle,
+        sx, y + destCap, p.w, destMiddle);
+      ctx.drawImage(img, 0, 0, img.naturalWidth, sourceCap,
+        sx, y + h - destCap, p.w, destCap);
+    } else {
+      ctx.drawImage(img, 0, 0, img.naturalWidth, sourceCap,
+        sx, y, p.w, destCap);
+      ctx.drawImage(img, 0, sourceCap, img.naturalWidth, sourceMiddle,
+        sx, y + destCap, p.w, destMiddle);
+      ctx.drawImage(img, 0, img.naturalHeight - sourceCap, img.naturalWidth, sourceCap,
+        sx, y + h - destCap, p.w, destCap);
     }
-
-    const capY = capAtBottom ? y + h - capH : y;
-    ctx.shadowColor = '#9b36ff';
-    ctx.shadowBlur = 9;
-    ctx.fillStyle = '#21163b';
-    ctx.fillRect(x, capY, w, capH);
-    ctx.shadowBlur = 0;
-
-    ctx.fillStyle = '#594080';
-    ctx.fillRect(x + 3, capY + 2, w - 6, 3);
-
-    ctx.fillStyle = '#100c25';
-    ctx.fillRect(x + 4, capY + 7, w - 8, capH - 9);
-
-    ctx.strokeStyle = '#9b54e8';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(x + 2, capY + 1);
-    ctx.lineTo(x + w / 2, capY + capH - 2);
-    ctx.lineTo(x + w - 2, capY + 1);
-    ctx.stroke();
-
-    ctx.fillStyle = '#d34bff';
-    ctx.shadowColor = '#c32bff';
-    ctx.shadowBlur = 10;
-    ctx.beginPath();
-    ctx.moveTo(x + w / 2, capY + 5);
-    ctx.lineTo(x + w / 2 + 6, capY + capH / 2);
-    ctx.lineTo(x + w / 2, capY + capH - 5);
-    ctx.lineTo(x + w / 2 - 6, capY + capH / 2);
-    ctx.closePath();
-    ctx.fill();
 
     ctx.restore();
   }
 
   drawSegment(0, top, true);
   drawSegment(bot, H - bot, false);
-
   ctx.restore();
 
   ctx.save();
@@ -822,6 +745,7 @@ function drawPillar(p) {
   ctx.fillRect(sx + 5, bot, p.w - 10, 2);
   ctx.restore();
 }
+
 function drawChain(pose) {
   const dx = pose.x - pose.anchorX;
   const dy = pose.y - pose.anchorY;
