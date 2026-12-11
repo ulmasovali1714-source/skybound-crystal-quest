@@ -56,6 +56,8 @@ const IMG = {
   gem: loadImage('assets/crystal-gem.webp'),
   crystalSaw: loadImage('assets/hanging-crystal-saw-premium.png'),
   crystalSawFallback: loadImage('assets/hanging-crystal-saw.webp'),
+  crystalSawBlade: loadImage('assets/crystal-saw-blade-premium.png'),
+  crystalSawMount: loadImage('assets/crystal-saw-mount-premium.png'),
   crystalBlade: loadImage('assets/giant-crystal-blade.webp'),
 };
 
@@ -837,13 +839,37 @@ function drawSpecial(obstacle) {
 
   const isSaw = obstacle.type === 'saw';
   const img = isSaw
-    ? (ready(IMG.crystalSaw) ? IMG.crystalSaw : IMG.crystalSawFallback)
+    ? (ready(IMG.crystalSawBlade) ? IMG.crystalSawBlade : IMG.crystalSawFallback)
     : IMG.crystalBlade;
 
   const size = isSaw ? 88 : 104;
   const glow = isSaw ? '#4deaff' : '#ff58e6';
 
-  if (isSaw) drawChain(pose);
+  if (isSaw) {
+    if (ready(IMG.crystalSawMount)) {
+      const dx = pose.x - pose.anchorX;
+      const dy = pose.y - pose.anchorY;
+      const angle = Math.atan2(dy, dx);
+      const mountHeight = Math.hypot(dx, dy) * 0.72;
+      const mountWidth =
+        mountHeight * IMG.crystalSawMount.naturalWidth /
+        IMG.crystalSawMount.naturalHeight;
+
+      ctx.save();
+      ctx.translate(pose.anchorX, pose.anchorY);
+      ctx.rotate(angle - Math.PI / 2);
+      ctx.drawImage(
+        IMG.crystalSawMount,
+        -mountWidth / 2,
+        0,
+        mountWidth,
+        mountHeight
+      );
+      ctx.restore();
+    } else {
+      drawChain(pose);
+    }
+  }
 
   ctx.save();
 
