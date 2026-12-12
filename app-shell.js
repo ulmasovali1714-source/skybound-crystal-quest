@@ -231,6 +231,7 @@ function navigate(page) {
 function showPage(page) {
   state.page = page;
   $('app-shell')?.classList.toggle('game-mode', page === 'game');
+  $('app-shell')?.classList.toggle('home-mode', page === 'home');
   document.querySelectorAll('.page').forEach((section) => {
     const active = section.id === `page-${page}`;
     section.classList.toggle('active', active);
@@ -272,6 +273,8 @@ function renderIdentity() {
   setText('profile-username', username ? `@${username}` : (state.telegramUser ? 'Telegram explorer' : 'Telegram account not detected'));
   const avatar = $('profile-avatar');
   if (avatar) avatar.src = photo || 'assets/crystal-gem.webp';
+  const homeAvatar = $('home-profile-avatar');
+  if (homeAvatar) homeAvatar.src = photo || 'assets/crystal-gem.webp';
   const auth = $('telegram-auth-status');
   if (auth) {
     auth.textContent = state.apiLoaded ? 'SERVER VERIFIED' : (state.initData ? 'AWAITING SERVER' : 'UNVERIFIED');
@@ -416,6 +419,68 @@ function render() {
   renderWallet();
 }
   
+function showSettings() {
+  const layer = $("dialog-layer");
+  const card = document.createElement("div");
+  card.className = "dialog-card settings-card";
+  const header = document.createElement("div");
+  header.className = "settings-header";
+  const heading = document.createElement("h2");
+  heading.textContent = "SETTINGS";
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "settings-close";
+  close.textContent = "×";
+  close.setAttribute("aria-label", "Close settings");
+  const soundRow = document.createElement("div");
+  soundRow.className = "settings-row";
+  const soundCopy = document.createElement("div");
+  soundCopy.className = "settings-row-copy";
+  const soundTitle = document.createElement("strong");
+  soundTitle.textContent = "GAME SOUND";
+  const soundDescription = document.createElement("small");
+  soundDescription.textContent = "Music and sound effects";
+  soundCopy.append(soundTitle, soundDescription);
+  const soundToggle = document.createElement("button");
+  soundToggle.type = "button";
+  soundToggle.className = "settings-switch";
+  soundToggle.setAttribute("aria-label", "Toggle game sound");
+  const renderSound = () => {
+    const muted = window.SKYBOUND_AUDIO?.isMuted?.() ?? (localStorage.getItem("sb_muted") === "1");
+    soundToggle.textContent = muted ? "OFF" : "ON";
+    soundToggle.dataset.enabled = String(!muted);
+    soundToggle.setAttribute("aria-pressed", String(!muted));
+  };
+  soundToggle.addEventListener("click", () => {
+    const muted = window.SKYBOUND_AUDIO?.isMuted?.() ?? (localStorage.getItem("sb_muted") === "1");
+    if (window.SKYBOUND_AUDIO?.setMuted) window.SKYBOUND_AUDIO.setMuted(!muted);
+    else {
+      localStorage.setItem("sb_muted", muted ? "0" : "1");
+      window.dispatchEvent(new CustomEvent("skybound:audio-setting", { detail: { muted: !muted } }));
+    }
+    renderSound();
+  });
+  soundRow.append(soundCopy, soundToggle);
+  const supportRow = document.createElement("div");
+  supportRow.className = "settings-row settings-support";
+  const supportCopy = document.createElement("div");
+  supportCopy.className = "settings-row-copy";
+  const supportTitle = document.createElement("strong");
+  supportTitle.textContent = "SUPPORT";
+  const supportDescription = document.createElement("small");
+  supportDescription.textContent = "Support contact will be available soon";
+  supportCopy.append(supportTitle, supportDescription);
+  supportRow.append(supportCopy);
+  const closeLayer = () => { layer.hidden = true; layer.replaceChildren(); };
+  close.addEventListener("click", closeLayer);
+  header.append(heading, close);
+  card.append(header, soundRow, supportRow);
+  layer.replaceChildren(card);
+  layer.hidden = false;
+  renderSound();
+  layer.addEventListener("click", (event) => { if (event.target === layer) closeLayer(); }, { once: true });
+}
+
 function showConfirm(title, message, confirmLabel, onConfirm) {
   const layer = $('dialog-layer');
   const card = document.createElement('div');
@@ -931,6 +996,10 @@ function wireEvents() {
     }
 
     const action = event.target.closest('[data-action]');
+    if (action?.dataset.action === 'open-settings') {
+      showSettings();
+      return;
+    }
     if (action?.dataset.action === 'daily-claim') {
       void claimDaily();
       return;

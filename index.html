@@ -60,49 +60,53 @@
     <main id="app-main" class="app-main">
       <section id="page-home" class="page active" aria-label="Home">
         <div class="page-content home-content">
-          <div class="home-greeting">
-            <div><p class="eyebrow">YOUR NEXT EXPEDITION</p><h1>Welcome, <span id="home-first-name">Sky Adventurer</span></h1></div>
-            <span class="realm-badge">✦ REALM 01</span>
-          </div>
-
-          <article class="hero-banner card-glow">
-            <div class="hero-banner-art" aria-hidden="true"><img src="assets/hero-fly.webp" alt="" /></div>
-            <div class="hero-banner-copy">
-              <span class="mini-label">THE SKIES ARE CALLING</span>
-              <h2>Find your<br /><em>crystal trail.</em></h2>
-              <p>Fly through the floating realms. Every crystal counts.</p>
+                    <div class="home-topbar">
+            <div class="home-user">
+              <div class="home-avatar-wrap">
+                <img id="home-profile-avatar" src="assets/crystal-gem.webp" alt="Profile avatar" />
+                <span class="avatar-status"></span>
+              </div>
+              <div class="home-user-copy">
+                <span class="mini-label">WELCOME BACK</span>
+                <strong id="home-first-name">Sky Adventurer</strong>
+              </div>
             </div>
-            <div class="banner-sparkle sparkle-one">✦</div><div class="banner-sparkle sparkle-two">✧</div>
-          </article>
-
-          <article class="ticket-panel card">
-            <div class="ticket-panel-top">
-              <div class="ticket-orb">✦</div>
-              <div class="ticket-details"><span class="mini-label">EXPEDITION TICKETS</span><strong id="home-tickets">—</strong><small>1 ticket · 1 flight</small></div>
-              <span id="ticket-status" class="status-tag">CONNECTING</span>
+            <div class="home-balances">
+              <div class="home-balance-chip ticket-balance" aria-label="Ticket balance">
+                <img class="home-balance-icon ticket-icon" src="assets/goldticket.png" alt="" aria-hidden="true"/>
+                <strong id="home-tickets">—</strong>
+              </div>
+              <div class="home-balance-chip crystal-balance" aria-label="Crystal balance">
+                <img class="home-balance-icon crystal-icon" src="assets/crystal.png" alt="" aria-hidden="true"/>
+                <strong id="home-crystals">—</strong>
+              </div>
             </div>
-            <button id="start-game" class="primary-button" type="button"><span>START GAME</span><span class="button-cost">✦ &nbsp;1 TICKET</span></button>
-            <p class="micro-copy">A ticket is charged only when the server accepts a new run.</p>
-          </article>
-
-          <div class="section-heading"><div><p class="eyebrow">YOUR JOURNEY</p><h2>Expedition stats</h2></div><span class="section-flourish">✦ ── ✦</span></div>
-          <div class="stats-grid">
-            <article class="stat-card"><span class="stat-icon purple">↗</span><span class="stat-label">BEST SCORE</span><strong id="home-best">—</strong><small>all-time best</small></article>
-            <article class="stat-card"><span class="stat-icon cyan">◇</span><span class="stat-label">CRYSTALS</span><strong id="home-crystals">—</strong><small>collected</small></article>
-            <article class="stat-card stat-wide"><span class="stat-icon gold">☄</span><span class="stat-label">FLIGHTS TAKEN</span><strong id="home-games">—</strong><small>your total expeditions</small></article>
+            <button class="home-settings-button" type="button" data-action="open-settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1 1.1.9-1.5 2.6-1.3-.5a2 2 0 0 0-1.8.2l-.2.1-.2 1.4h-3l-.2-1.4a2 2 0 0 0-2-1.1l-1.3.5-1.5-2.6 1.1-.9a2 2 0 0 0 0-2.4l-1.1-.9L7 8.4l1.3.5a2 2 0 0 0 2-1.1l.2-1.4h3l.2 1.4a2 2 0 0 0 2 1.1l1.3-.5 1.5 2.6-1.1.9a2 2 0 0 0 0 2.1Z"/></svg></button>
           </div>
-
-          <article class="daily-home-card card">
-            <div class="daily-emblem"><span>✦</span></div>
-            <div class="daily-home-copy"><span class="mini-label">A GIFT FROM THE REALM</span><h3>Daily ticket chest</h3><p id="daily-home-status">Claim free tickets every 24 hours.</p></div>
-            <button class="square-action" data-action="daily-claim" type="button" aria-label="Claim daily tickets">↗</button>
-          </article>
-
-          <article id="last-result-card" class="last-result-card card" hidden>
-            <div class="result-glyph">✧</div><div><span class="mini-label">LAST EXPEDITION</span><p id="last-result-text"></p></div>
-          </article>
-          <p id="home-account-note" class="footnote"></p>
-        </div>
+          <section class="home-play-area" aria-label="Start game">
+            <button id="start-game" class="home-play-button" type="button">
+              <img class="home-play-ticket" src="assets/ticket.png" alt="" aria-hidden="true"/>
+              <span class="home-play-content"><strong>PLAY</strong><small>1 TICKET</small></span>
+            </button>
+          </section>
+          <div class="home-actions">
+            <button class="home-action-card daily-home-card" data-action="daily-claim" type="button">
+              <span class="home-action-icon daily-action-icon"><img src="assets/gift.png" alt="" aria-hidden="true"/></span>
+              <span class="home-action-copy"><strong>DAILY REWARD</strong><small id="daily-home-status">Claim your daily reward</small></span>
+              <span class="home-action-arrow">›</span>
+            </button>
+            <button class="home-action-card missions-home-card" data-nav="earn" type="button">
+              <span class="home-action-icon missions-action-icon"><img src="assets/checklist.png" alt="" aria-hidden="true"/></span>
+              <span class="home-action-copy"><strong>MISSIONS</strong><small>Complete tasks and earn tickets</small></span>
+              <span class="home-action-arrow">›</span>
+            </button>
+          </div>
+<article id="last-result-card" class="last-result-card card" hidden>
+  <div class="result-glyph">✧</div>
+  <div><span class="mini-label">LAST EXPEDITION</span><p id="last-result-text"></p></div>
+</article>
+<p id="home-account-note" class="footnote"></p>
+</div>
       </section>
 
       <section id="page-earn" class="page" aria-label="Earn">
@@ -182,10 +186,10 @@
     </main>
 
     <nav id="bottom-nav" class="bottom-nav" aria-label="Main navigation">
-      <button class="nav-item active" data-nav="home" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span><span>HOME</span></button>
-      <button class="nav-item" data-nav="earn" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 5.5c-1.1-1.4-2.7-2-5-2-3 0-5 1.4-5 3.6 0 5.6 10 2 10 7.6 0 2.1-2 3.8-5 3.8-2.1 0-4-.8-5.2-2.2"/></svg></span><span>EARN</span></button>
-      <button class="nav-item" data-nav="profile" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span>PROFILE</span></button>
-      <button class="nav-item" data-nav="score" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8m-4-4v4m-7-18h14v6a7 7 0 0 1-14 0zm0 2H3v3a5 5 0 0 0 5 5m11-8h2v3a5 5 0 0 1-5 5"/></svg></span><span>SCORE</span></button>
+            <button class="nav-item active" data-nav="home" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span><span>HOME</span></button>
+            <button class="nav-item" data-nav="earn" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 5.5c-1.1-1.4-2.7-2-5-2-3 0-5 1.4-5 3.6 0 5.6 10 2 10 7.6 0 2.1-2 3.8-5 3.8-2.1 0-4-.8-5.2-2.2"/></svg></span><span>EARN</span></button>
+            <button class="nav-item" data-nav="score" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8m-4-4v4m-7-18h14v6a7 7 0 0 1-14 0zm0 2H3v3a5 5 0 0 0 5 5m11-8h2v3a5 5 0 0 1-5 5"/></svg></span><span>SCORE</span></button>
+            <button class="nav-item" data-nav="profile" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span>PROFILE</span></button>
     </nav>
   </div>
 

@@ -122,6 +122,19 @@ function unlockAudio() {
   }
 }
 
+function setMuted(value) {
+  muted = Boolean(value);
+  localStorage.setItem('sb_muted', muted ? '1' : '0');
+  if (muted) music.pause();
+  else unlockAudio();
+  return muted;
+}
+
+window.SKYBOUND_AUDIO = Object.freeze({
+  isMuted: () => muted,
+  setMuted
+});
+
 // ---------- Worlds ----------
 const WORLDS = [
   {
@@ -491,11 +504,7 @@ canvas.addEventListener('pointerdown', (e) => {
     py > muteBtn.y &&
     py < muteBtn.y + muteBtn.h
   ) {
-    muted = !muted;
-    localStorage.setItem('sb_muted', muted ? '1' : '0');
-
-    if (muted) music.pause();
-    else unlockAudio();
+    setMuted(!muted);
 
     return;
   }
