@@ -1105,3 +1105,9 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
     height: 76px;
   }
 }
+
+/* HOME — HIDE EXPEDITION AND ACCOUNT FOOTER */
+#page-home #last-result-card,
+#page-home #home-account-note {
+  display: none !important;
+}
