@@ -109,29 +109,98 @@
 </div>
       </section>
 
-      <section id="page-earn" class="page" aria-label="Earn">
-        <div class="page-content">
-          <div class="page-heading"><p class="eyebrow">THE TREASURE HALL</p><h1>Earn tickets</h1><p>Complete verified missions to earn more flights.</p></div>
-          <article class="daily-feature card card-glow">
-            <div class="daily-feature-top"><div class="reward-icon">✦</div><span class="status-tag" id="daily-status">24 HOUR REWARD</span></div>
-            <span class="mini-label">DAILY REWARD</span><h2>Open the starlight chest</h2>
-            <p id="daily-description">A free ticket gift, once every 24 hours. Availability is confirmed securely.</p>
-            <div class="reward-row"><span>Ticket reward</span><strong id="daily-reward-amount">—</strong></div>
-            <button id="daily-claim-button" class="secondary-button" data-action="daily-claim" type="button">CLAIM DAILY TICKETS</button>
-          </article>
+                  <section id="page-earn" class="page" aria-label="Earn">
+        <div class="page-content earn-page-content">
+          <div class="page-heading earn-page-heading">
+            <div>
+              <p class="eyebrow">THE TREASURE HALL</p>
+              <h1>Earn tickets</h1>
+              <p>Complete missions and collect rewards.</p>
+            </div>
+          </div>
 
-          <article class="referral-card card">
-            <div class="card-heading-row"><div><span class="mini-label">GROW THE SKY GUILD</span><h2>Invite a friend</h2></div><span class="referral-icon">♧</span></div>
-            <p>Share your personal invite link. Rewards are granted only after the server verifies a new Telegram account.</p>
-            <div class="referral-link-box"><span id="referral-link">Your verified invite link appears here</span><button id="copy-referral" type="button" aria-label="Copy referral link">▣</button></div>
-            <div class="button-row"><button id="share-referral" class="secondary-button" type="button">INVITE FRIENDS</button><button id="verify-referral" class="outline-button" type="button">CHECK REWARDS</button></div>
-            <p class="micro-copy">Self-referrals, duplicate accounts and unverified invites do not qualify.</p>
-          </article>
+          <div class="earn-tabs" role="tablist" aria-label="Earn categories">
+            <span class="earn-tab active" role="tab" aria-selected="true">TASKS</span>
+          </div>
 
-          <div class="section-heading task-heading"><div><p class="eyebrow">MORE WAYS TO EARN</p><h2>Guild missions</h2></div><span class="section-flourish">✧ ── ✦</span></div>
-          <div id="task-list" class="task-list"></div>
-          <div id="earn-empty" class="empty-state card"><span>✧</span><h3>Awaiting verified missions</h3><p>Connect to the secure Skybound service to load channel checks and limited-time tasks.</p></div>
-          <p class="security-note">Every reward is verified and recorded by the Skybound server. This screen never grants tickets by itself.</p>
+          <div class="section-heading task-heading">
+            <div>
+              <p class="eyebrow">COMPLETE MISSIONS</p>
+              <h2>Your tasks</h2>
+            </div>
+          </div>
+
+          <div class="task-list earn-static-tasks">
+            <article class="task-card">
+              <div class="task-card-top">
+                <div class="earn-card-title">
+                  <img class="earn-task-art" src="assets/play5games.png" alt="" aria-hidden="true">
+                  <div>
+                    <h3>Play 5 Games</h3>
+                    <span class="earn-task-progress">0/5</span>
+                  </div>
+                </div>
+                <strong class="task-reward">+3 TICKETS</strong>
+              </div>
+              <div class="task-meta">
+                <span></span>
+                <button type="button" disabled>Go</button>
+              </div>
+            </article>
+
+            <article class="task-card">
+              <div class="task-card-top">
+                <div class="earn-card-title">
+                  <img class="earn-task-art" src="assets/watch-ad.png" alt="" aria-hidden="true">
+                  <div>
+                    <h3>Watch Ad</h3>
+                    <span class="earn-task-progress">0/5</span>
+                  </div>
+                </div>
+                <strong class="task-reward">+5 TICKETS</strong>
+              </div>
+              <div class="task-meta">
+                <span></span>
+                <button type="button" disabled>▶ Watch</button>
+              </div>
+            </article>
+
+            <article class="task-card">
+              <div class="task-card-top">
+                <div class="earn-card-title">
+                  <img class="earn-task-art" src="assets/invite-friends.png" alt="" aria-hidden="true">
+                  <div>
+                    <h3>Invite Friends</h3>
+                    <span class="earn-task-progress">0/1</span>
+                  </div>
+                </div>
+                <strong class="task-reward">+5 TICKETS</strong>
+              </div>
+              <div class="task-meta">
+                <span></span>
+                <button type="button" disabled>♧ Invite</button>
+              </div>
+            </article>
+          </div>
+
+          <div class="earn-runtime-only" style="display:none">
+            <div id="task-list" class="task-list"></div>
+            <div id="earn-empty" class="empty-state card">
+              <span>✧</span>
+              <h3>Awaiting verified missions</h3>
+              <p>Connect to the secure Skybound service to load channel checks and limited-time tasks.</p>
+            </div>
+            <span id="daily-status">24 HOUR REWARD</span>
+            <span id="daily-description"></span>
+            <span id="daily-reward-amount">—</span>
+            <button id="daily-claim-button" type="button" disabled></button>
+            <span id="referral-link">Your verified invite link appears here</span>
+            <button id="copy-referral" type="button">Copy referral link</button>
+            <button id="share-referral" type="button">Invite friends</button>
+            <button id="verify-referral" type="button">Check rewards</button>
+          </div>
+
+          <p class="security-note">All rewards are confirmed by the Skybound server.</p>
         </div>
       </section>
 
