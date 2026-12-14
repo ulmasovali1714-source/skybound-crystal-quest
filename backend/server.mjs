@@ -1,4 +1,5 @@
 
+import { timingSafeEqual } from 'node:crypto';
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -23,6 +24,13 @@ if (config.gameVerifierModule) {
   console.warn('Game replay verification is not configured; game results will fail closed without score/crystal credit.');
 }
 const services = createServices({ pool, config, verifyRunReport });
+
+function safeSecretMatch(candidate, expected) {
+  if (typeof candidate !== 'string' || !expected) return false;
+  const supplied = Buffer.from(candidate);
+  const configured = Buffer.from(expected);
+  return supplied.length === configured.length && timingSafeEqual(supplied, configured);
+}
 
 function setCors(request, response) {
   const origin = request.headers.origin;
@@ -71,6 +79,29 @@ async function handle(request, response) {
       sendJson(response, 200, { ok: true }, id);
       return;
     }
+    if (url.pathname === "/postback" && request.method === "GET") {
+      if (!config.monetagPostbackSecret || config.monetagZoneId < 1) throw new HttpError(503, "MONETAG_NOT_CONFIGURED", "Monetag postback is not configured.");
+      if (!safeSecretMatch(url.searchParams.get("secret"), config.monetagPostbackSecret)) throw new HttpError(401, "INVALID_POSTBACK_SECRET", "Postback authentication failed.");
+      const ymid = url.searchParams.get("ymid");
+      const eventType = url.searchParams.get("event_type");
+      const rewardEventType = url.searchParams.get("reward_event_type");
+      const zoneRaw = url.searchParams.get("zone_id");
+      const requestVar = url.searchParams.get("request_var");
+      const estimatedPrice = url.searchParams.get("estimated_price");
+      if (!validRunId(ymid)) throw new HttpError(400, "INVALID_MONETAG_SESSION", "Monetag session ID is invalid.");
+      if (!zoneRaw || !/^[0-9]+$/.test(zoneRaw) || Number(zoneRaw) !== config.monetagZoneId) throw new HttpError(400, "INVALID_MONETAG_ZONE", "Monetag zone does not match.");
+      if (requestVar !== "watch_1_ad") throw new HttpError(400, "INVALID_MONETAG_PLACEMENT", "Monetag placement is invalid.");
+      if (estimatedPrice === null || !/^[0-9]+([.][0-9]{1,7})?$/.test(estimatedPrice)) throw new HttpError(400, "INVALID_MONETAG_PRICE", "Monetag price format is invalid.");
+      if (eventType !== "impression" && eventType !== "click") throw new HttpError(400, "INVALID_MONETAG_EVENT", "Monetag event type is invalid.");
+      if (eventType === "click") {
+        sendJson(response, 200, { ok: true, ignored: true }, id);
+        return;
+      }
+      if (rewardEventType !== "valued" && rewardEventType !== "non_valued") throw new HttpError(400, "INVALID_MONETAG_REWARD_EVENT", "Monetag reward event is invalid.");
+      const result = await services.processMonetagPostback({ ymid, zoneId: Number(zoneRaw), rewardEventType });
+      sendJson(response, 200, { ok: true, ...result }, id);
+      return;
+    }
     if (!url.pathname.startsWith('/v1/')) throw new HttpError(404, 'NOT_FOUND', 'Endpoint not found.');
 
     const telegram = await authenticate(request);
@@ -81,6 +112,25 @@ async function handle(request, response) {
     }
     const body = needsBody ? await readJson(request) : {};
 
+    if (request.method === 'POST' && url.pathname === '/v1/rewards/monetag/session') {
+      const result = await services.createMonetagSession(telegram);
+      sendJson(response, 200, result, id);
+      return;
+    }
+    const monetagSessionMatch = /^\/v1\/rewards\/monetag\/session\/([^/]+)$/.exec(url.pathname);
+    if (request.method === 'GET' && monetagSessionMatch) {
+      let ymid;
+      try { ymid = decodeURIComponent(monetagSessionMatch[1]); }
+      catch { throw new HttpError(400, 'INVALID_MONETAG_SESSION', 'Monetag session ID is invalid.'); }
+      const result = await services.getMonetagSessionStatus(telegram, ymid);
+      sendJson(response, 200, result, id);
+      return;
+    }
+    if (request.method === 'GET' && url.pathname === '/v1/rewards/monetag/status') {
+      const result = await services.getMonetagStatus(telegram);
+      sendJson(response, 200, result, id);
+      return;
+    }
     if (request.method === 'GET' && url.pathname === '/v1/me') {
       sendJson(response, 200, await services.me(telegram), id);
       return;

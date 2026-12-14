@@ -160,11 +160,175 @@ async function checkTelegramMembership(config, chatId, telegramId) {
 }
 
 export function createServices({ pool, config, verifyRunReport }) {
+  async function createMonetagSession(telegram) {
+    if (!Number.isSafeInteger(config.monetagZoneId) || config.monetagZoneId < 1) {
+      throw new HttpError(503, 'MONETAG_NOT_CONFIGURED', 'Monetag is not configured.');
+    }
+
+    return withTransaction(pool, async (client) => {
+      await ensureAccount(client, telegram, config);
+      const ymid = randomUUID();
+
+      await client.query(
+        'INSERT INTO skybound_monetag_sessions (ymid, telegram_id, zone_id) VALUES ($1, $2, $3)',
+        [ymid, telegram.telegramId, config.monetagZoneId],
+      );
+
+      return { ymid, zoneId: config.monetagZoneId };
+    });
+  }
+
   async function me(telegram) {
     return withTransaction(pool, async (client) => {
       await ensureAccount(client, telegram, config);
       return accountSnapshot(client, telegram.telegramId, config);
     });
+  }
+
+  async function processMonetagPostback({ ymid, zoneId, rewardEventType }) {
+    if (!ymid || typeof ymid !== 'string' || ymid.length > 128) {
+      throw new HttpError(400, 'INVALID_MONETAG_SESSION', 'Invalid Monetag session ID.');
+    }
+    if (Number(zoneId) !== config.monetagZoneId) {
+      throw new HttpError(403, 'MONETAG_ZONE_MISMATCH', 'Monetag zone does not match.');
+    }
+    if (!['valued', 'non_valued'].includes(rewardEventType)) {
+      throw new HttpError(400, 'INVALID_MONETAG_EVENT', 'Invalid Monetag reward event.');
+    }
+
+    return withTransaction(pool, async (client) => {
+      const sessionResult = await client.query(
+        'SELECT ymid, telegram_id, zone_id, status FROM skybound_monetag_sessions WHERE ymid = $1 FOR UPDATE',
+        [ymid],
+      );
+      if (!sessionResult.rowCount) {
+        throw new HttpError(404, 'MONETAG_SESSION_NOT_FOUND', 'Monetag session was not found.');
+      }
+
+      const session = sessionResult.rows[0];
+      if (Number(session.zone_id) !== config.monetagZoneId) {
+        throw new HttpError(403, 'MONETAG_ZONE_MISMATCH', 'Monetag session zone does not match.');
+      }
+      if (session.status === 'valued') {
+        return { accepted: true, duplicate: true, rewarded: false };
+      }
+
+      if (rewardEventType === 'non_valued') {
+        await client.query(
+          "UPDATE skybound_monetag_sessions SET status = 'non_valued' WHERE ymid = $1 AND status = 'pending'",
+          [ymid],
+        );
+        return { accepted: true, duplicate: false, rewarded: false };
+      }
+
+      await client.query(
+        'SELECT telegram_id FROM skybound_users WHERE telegram_id = $1 FOR UPDATE',
+        [session.telegram_id],
+      );
+
+      await client.query(
+        "UPDATE skybound_monetag_sessions SET status = 'valued', processed_at = now() WHERE ymid = $1",
+        [ymid],
+      );
+
+      const adReward = await client.query(
+        'UPDATE skybound_users SET tickets = tickets + 1, updated_at = now() WHERE telegram_id = $1 RETURNING tickets',
+        [session.telegram_id],
+      );
+      await client.query(
+        "INSERT INTO skybound_ticket_transactions (telegram_id, delta, reason, idempotency_key, reference_id) VALUES ($1, 1, 'monetag_ad_reward', $2, $3)",
+        [session.telegram_id, 'monetag:ad:' + ymid, ymid],
+      );
+
+      await client.query(
+        'INSERT INTO skybound_monetag_milestones (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',
+        [session.telegram_id],
+      );
+      const milestoneResult = await client.query(
+        'SELECT progress, cooldown_until, (cooldown_until IS NOT NULL AND cooldown_until > now()) AS cooldown_active FROM skybound_monetag_milestones WHERE telegram_id = $1 FOR UPDATE',
+        [session.telegram_id],
+      );
+
+      let progress = Number(milestoneResult.rows[0].progress);
+      let bonusAwarded = false;
+      let ticketBalance = asSafeNumber(adReward.rows[0].tickets);
+
+      if (!milestoneResult.rows[0].cooldown_active) {
+        progress += 1;
+        if (progress >= 5) {
+          await client.query(
+            "UPDATE skybound_users SET tickets = tickets + 5, updated_at = now() WHERE telegram_id = $1",
+            [session.telegram_id],
+          );
+          await client.query(
+            "INSERT INTO skybound_ticket_transactions (telegram_id, delta, reason, idempotency_key, reference_id) VALUES ($1, 5, 'monetag_milestone_bonus', $2, $3)",
+            [session.telegram_id, 'monetag:milestone:' + ymid, ymid],
+          );
+          await client.query(
+            "UPDATE skybound_monetag_milestones SET progress = 0, cooldown_until = now() + interval '24 hours', updated_at = now() WHERE telegram_id = $1",
+            [session.telegram_id],
+          );
+          ticketBalance += 5;
+          progress = 0;
+          bonusAwarded = true;
+        } else {
+          await client.query(
+            'UPDATE skybound_monetag_milestones SET progress = $2, updated_at = now() WHERE telegram_id = $1',
+            [session.telegram_id, progress],
+          );
+        }
+      }
+
+      return {
+        accepted: true,
+        duplicate: false,
+        rewarded: true,
+        adTickets: 1,
+        bonusAwarded,
+        bonusTickets: bonusAwarded ? 5 : 0,
+        progress,
+        ticketBalance,
+      };
+    });
+  }
+
+  async function getMonetagStatus(telegram) {
+    return withTransaction(pool, async (client) => {
+      await ensureAccount(client, telegram, config);
+
+      await client.query(
+        'INSERT INTO skybound_monetag_milestones (telegram_id) VALUES ($1) ON CONFLICT (telegram_id) DO NOTHING',
+        [telegram.telegramId],
+      );
+
+      const result = await client.query(
+        'SELECT progress, cooldown_until, (cooldown_until IS NOT NULL AND cooldown_until > now()) AS cooldown_active FROM skybound_monetag_milestones WHERE telegram_id = $1',
+        [telegram.telegramId],
+      );
+
+      const milestone = result.rows[0];
+      return {
+        progress: milestone.cooldown_active ? 0 : Number(milestone.progress),
+        target: 5,
+        bonusTickets: 5,
+        cooldownActive: Boolean(milestone.cooldown_active),
+        cooldownUntil: milestone.cooldown_until ? new Date(milestone.cooldown_until).toISOString() : null,
+      };
+    });
+  }
+
+  async function getMonetagSessionStatus(telegram, ymid) {
+    if (typeof ymid !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ymid)) {
+      throw new HttpError(400, "INVALID_MONETAG_SESSION", "Invalid Monetag session ID.");
+    }
+    const result = await pool.query(
+      "SELECT status FROM skybound_monetag_sessions WHERE ymid = $1 AND telegram_id = $2",
+      [ymid, telegram.telegramId],
+    );
+    if (!result.rowCount) {
+      throw new HttpError(404, "MONETAG_SESSION_NOT_FOUND", "Monetag session was not found.");
+    }
+    return { ymid, status: result.rows[0].status };
   }
 
   async function startGame(telegram, idempotencyKey) {
@@ -482,5 +646,5 @@ export function createServices({ pool, config, verifyRunReport }) {
     await rateLimit('telegram', telegramId, config.apiRateLimitPerMinute);
   }
 
-  return Object.freeze({ me, startGame, claimDaily, claimReferrals, claimTask, abandonGame, finishGame, leaderboard, applyRateLimits });
+  return Object.freeze({ me, createMonetagSession, processMonetagPostback, getMonetagStatus, getMonetagSessionStatus, startGame, claimDaily, claimReferrals, claimTask, abandonGame, finishGame, leaderboard, applyRateLimits });
                            }

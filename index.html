@@ -28,6 +28,7 @@
       }
     }
   </script>
+<script src="//libtl.com/sdk.js" data-zone="12486173" data-sdk="show_12486173"></script>
 </head>
 <body>
   <div id="loading-screen" class="loading-screen" role="status" aria-live="polite">
@@ -148,22 +149,26 @@
               </div>
             </article>
 
-            <article class="task-card">
-              <div class="task-card-top">
-                <div class="earn-card-title">
-                  <img class="earn-task-art" src="assets/watch-ad.png" alt="" aria-hidden="true">
-                  <div>
-                    <h3>Watch Ad</h3>
-                    <span class="earn-task-progress">0/5</span>
-                  </div>
-                </div>
-                <strong class="task-reward">+5 TICKETS</strong>
-              </div>
-              <div class="task-meta">
-                <span></span>
-                <button type="button" disabled>▶ Watch</button>
-              </div>
-            </article>
+             <article class="task-card" id="monetag-task-card">
+  <div class="task-card-top">
+    <div class="earn-card-title">
+      <img class="earn-task-art" src="assets/watch-ad.png" alt="" aria-hidden="true">
+      <div>
+        <h3>Watch Ad</h3>
+        <span class="earn-task-progress" id="monetag-progress">0/5</span>
+      </div>
+    </div>
+    <strong class="task-reward">+1 TICKET / AD</strong>
+  </div>
+  <div class="task-meta">
+    <span id="monetag-status" aria-live="polite">Each verified ad earns +1 ticket.</span>
+    <button type="button" id="monetag-watch-button" data-action="monetag-watch" disabled>▶ Watch 1 Ad</button>
+  </div>
+  <div class="task-meta">
+    <span id="monetag-milestone-note">5 verified ads unlock +5 bonus tickets.</span>
+    <span id="monetag-cooldown" hidden></span>
+  </div>
+</article>
 
             <article class="task-card">
               <div class="task-card-top">

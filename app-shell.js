@@ -22,6 +22,10 @@ const state = {
   profile: null,
   daily: null,
   tasks: [],
+  monetagSession: null,
+  monetagLocked: false,
+  monetagPreparing: false,
+  monetagStatus: null,
   achievements: [],
   tickets: null,
   referralLink: '',
@@ -179,7 +183,9 @@ function refreshBootstrap({ silent = false } = {}) {
     try {
       const data = await apiRequest('/v1/me');
       updateProfileFromResponse(data);
+      state.monetagStatus = await apiRequest("/v1/rewards/monetag/status");
       state.apiLoaded = true;
+      void prepareMonetagSession();
       state.apiError = '';
       state.bootstrapRetryCount = 0;
       render();
@@ -414,6 +420,31 @@ function render() {
   } else {
     $('last-result-card').hidden = true;
   }
+  const monetag = state.monetagStatus;
+  if (monetag) {
+    const progress = Number.isSafeInteger(monetag.progress) ? monetag.progress : 0;
+    const target = Number.isSafeInteger(monetag.target) ? monetag.target : 5;
+    const bonus = Number.isSafeInteger(monetag.bonusTickets) ? monetag.bonusTickets : 5;
+    setText("monetag-progress", progress + "/" + target);
+    const cooldown = $("monetag-cooldown");
+    if (cooldown) {
+      const active = monetag.cooldownActive === true;
+      const until = monetag.cooldownUntil ? new Date(monetag.cooldownUntil) : null;
+      cooldown.hidden = !active;
+      cooldown.textContent = active
+        ? (until && !Number.isNaN(until.getTime())
+          ? "Bonus available after " + until.toLocaleString()
+          : "24-hour bonus cooldown active")
+        : "";
+    }
+    setText(
+      "monetag-milestone-note",
+      monetag.cooldownActive === true
+        ? "Bonus cooldown active. Each verified ad still earns +1 ticket."
+        : target + " verified ads unlock +" + bonus + " bonus tickets."
+    );
+  }
+
   renderTasks();
   renderAchievements();
   renderWallet();
@@ -987,6 +1018,131 @@ function renderWallet() {
   if (button) button.textContent = address ? 'DISCONNECT WALLET' : 'CONNECT TON WALLET';
 }
 
+async function prepareMonetagSession() {
+  if (state.monetagPreparing || state.monetagSession || !hasSecureSession()) return;
+
+  state.monetagPreparing = true;
+  const button = $('monetag-watch-button');
+  if (button) button.disabled = true;
+
+  try {
+    const session = await apiRequest('/v1/rewards/monetag/session', {
+      method: 'POST',
+      body: {},
+    });
+
+    if (typeof session?.ymid !== 'string' || !session.ymid) {
+      throw apiFailure('The ad session could not be prepared.', 'INVALID_MONETAG_SESSION');
+    }
+
+    state.monetagSession = session;
+    if (button && !state.monetagLocked) {
+      button.disabled = false;
+      button.textContent = '▶ Watch 1 Ad';
+    }
+    setText('monetag-status', 'Ad ready. Watch to earn a verified ticket.');
+  } catch (error) {
+    state.monetagSession = null;
+    if (button) button.disabled = true;
+    setText('monetag-status', 'Ad setup unavailable. Please retry shortly.');
+    console.warn('Monetag session preparation failed.', error);
+  } finally {
+    state.monetagPreparing = false;
+  }
+}
+
+async function watchMonetagAd(button) {
+  if (state.monetagLocked) return;
+
+  if (!hasSecureSession()) {
+    showToast("Open Skybound inside Telegram to watch rewarded ads.");
+    return;
+  }
+
+  const showAd = window.show_12486173;
+  if (typeof showAd !== "function") {
+    showToast("Monetag is still loading. Please try again shortly.");
+    return;
+  }
+
+  const session = state.monetagSession;
+  if (!session?.ymid) {
+    showToast("Your ad session is preparing. Please try again shortly.");
+    void prepareMonetagSession();
+    return;
+  }
+
+  state.monetagSession = null;
+  state.monetagLocked = true;
+  button.disabled = true;
+  button.textContent = "OPENING AD…";
+  setText("monetag-status", "Please watch the ad. Rewards require server verification.");
+
+  let adPromise;
+  try {
+    adPromise = showAd({
+      type: "end",
+      ymid: session.ymid,
+      requestVar: "watch_1_ad",
+    });
+  } catch (error) {
+    state.monetagLocked = false;
+    button.textContent = "▶ Watch 1 Ad";
+    showToast("The ad could not be opened. Please try again.");
+    void prepareMonetagSession();
+    return;
+  }
+
+  void prepareMonetagSession();
+
+  let sdkError = null;
+  try {
+    await adPromise;
+  } catch (error) {
+    sdkError = error;
+    console.warn("Monetag SDK promise rejected; checking server postback anyway.", error);
+  }
+
+  let sessionStatus = "pending";
+  try {
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      await new Promise((resolve) => window.setTimeout(resolve, 1500));
+
+      const result = await apiRequest(
+        "/v1/rewards/monetag/session/" + encodeURIComponent(session.ymid),
+      );
+      sessionStatus = result?.status || "pending";
+
+      if (sessionStatus === "valued" || sessionStatus === "non_valued") break;
+    }
+
+    if (sessionStatus === "valued") {
+      const [profile, milestone] = await Promise.all([
+        apiRequest("/v1/me"),
+        apiRequest("/v1/rewards/monetag/status"),
+      ]);
+      updateProfileFromResponse(profile);
+      state.monetagStatus = milestone;
+      render();
+      showToast("Your server-verified ad reward has arrived!");
+      setText("monetag-status", "Verified reward added to your balance.");
+    } else if (sessionStatus === "non_valued") {
+      showToast("This ad did not qualify for a ticket reward.");
+      setText("monetag-status", "This ad was not valued by Monetag.");
+    } else {
+      showToast("Ad verification is pending. Your balance will update after server confirmation.");
+      setText("monetag-status", "Waiting for the Monetag server postback.");
+    }
+  } catch (error) {
+    showToast(error.message || "Ad verification is still pending. Please refresh shortly.");
+    setText("monetag-status", "Reward verification may still be pending.");
+  } finally {
+    state.monetagLocked = false;
+    button.textContent = "▶ Watch 1 Ad";
+    button.disabled = !state.monetagSession;
+    if (!state.monetagSession) void prepareMonetagSession();
+  }
+}
 function wireEvents() {
   document.addEventListener('click', (event) => {
     const nav = event.target.closest('[data-nav]');
@@ -1002,6 +1158,10 @@ function wireEvents() {
     }
     if (action?.dataset.action === 'daily-claim') {
       void claimDaily();
+      return;
+    }
+    if (action?.dataset.action === 'monetag-watch') {
+      void watchMonetagAd(action);
       return;
     }
     if (action?.dataset.action === 'task-claim') {

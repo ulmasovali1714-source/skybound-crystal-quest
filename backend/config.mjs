@@ -39,6 +39,8 @@ function originsFromEnvironment() {
 export function loadConfig() {
   const botUsername = required('BOT_USERNAME').replace(/^@/, '');
   const miniAppShortName = required('MINI_APP_SHORT_NAME');
+  const monetagPostbackSecret = process.env.MONETAG_POSTBACK_SECRET?.trim() || '';
+  if (monetagPostbackSecret && monetagPostbackSecret.length < 32) throw new Error('MONETAG_POSTBACK_SECRET must contain at least 32 characters.');
   if (!/^[A-Za-z0-9_]{5,64}$/.test(botUsername)) throw new Error('BOT_USERNAME is invalid.');
   if (!/^[A-Za-z0-9_]{1,64}$/.test(miniAppShortName)) throw new Error('MINI_APP_SHORT_NAME is invalid.');
 
@@ -60,5 +62,7 @@ export function loadConfig() {
     ipRateLimitPerMinute: positiveInteger('IP_RATE_LIMIT_PER_MINUTE', 300, { max: 100_000 }),
     trustProxy: process.env.TRUST_PROXY === 'true',
     gameVerifierModule: process.env.GAME_VERIFIER_MODULE?.trim() || '',
+    monetagZoneId: positiveInteger('MONETAG_ZONE_ID', 0, { min: 0 }),
+    monetagPostbackSecret,
   });
 }

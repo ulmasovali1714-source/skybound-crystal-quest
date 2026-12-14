@@ -19,13 +19,15 @@ test('PostgreSQL API services enforce ticket, daily, referral and unverified-sco
   try {
     await admin.query(`CREATE SCHEMA "${schema}"`);
     testPool = new Pool({ connectionString: testDatabaseUrl, options: `-c search_path=${schema}` });
-    const migration = await readFile(join(base, '..', 'migrations', '001_initial.sql'), 'utf8');
-    await testPool.query(migration);
+    for (const file of ['001_initial.sql', '002_monetag_rewards.sql']) {
+      const migration = await readFile(join(base, '..', 'migrations', file), 'utf8');
+      await testPool.query(migration);
+    }
     const config = {
       botUsername: 'SkyboundBot', miniAppShortName: 'play', dailyRewardTickets: 2,
       referralRewardTickets: 3, referralMinVerifiedGames: 0, runMaxDurationSeconds: 3600,
       telegramBotToken: 'integration-test-bot-token-never-real', ipRateLimitPerMinute: 9999,
-      apiRateLimitPerMinute: 9999,
+      apiRateLimitPerMinute: 9999, monetagZoneId: 12486173,
     };
     const services = createServices({
       pool: testPool,
@@ -70,6 +72,69 @@ test('PostgreSQL API services enforce ticket, daily, referral and unverified-sco
     assert.equal(referralClaim.ticketBalance, 5);
     const referralRetry = await services.claimReferrals(inviter, 'ref-claim-0001');
     assert.equal(referralRetry.ticketBalance, 5);
+
+
+    const monetagUser = {
+      telegramId: '900000003', firstName: 'Monetag Tester', lastName: '',
+      username: 'monetagtester', photoUrl: null, startParam: null,
+    };
+
+    const initialStatus = await services.getMonetagStatus(monetagUser);
+    assert.equal(initialStatus.progress, 0);
+    assert.equal(initialStatus.target, 5);
+    assert.equal(initialStatus.bonusTickets, 5);
+
+    const nonValuedSession = await services.createMonetagSession(monetagUser);
+    assert.ok(nonValuedSession.ymid);
+    assert.equal(nonValuedSession.zoneId, 12486173);
+    const nonValued = await services.processMonetagPostback({
+      ymid: nonValuedSession.ymid, zoneId: 12486173, rewardEventType: 'non_valued',
+    });
+    assert.equal(nonValued.rewarded, false);
+
+    for (let i = 0; i < 5; i += 1) {
+      const session = await services.createMonetagSession(monetagUser);
+      const reward = await services.processMonetagPostback({
+        ymid: session.ymid, zoneId: 12486173, rewardEventType: 'valued',
+      });
+      assert.equal(reward.rewarded, true);
+      assert.equal(reward.adTickets, 1);
+      assert.equal(reward.bonusAwarded, i === 4);
+      assert.equal(reward.bonusTickets, i === 4 ? 5 : 0);
+    }
+
+    const afterMilestone = await services.getMonetagStatus(monetagUser);
+    assert.equal(afterMilestone.progress, 0);
+    assert.equal(afterMilestone.cooldownActive, true);
+
+    const cooldownSession = await services.createMonetagSession(monetagUser);
+    const cooldownReward = await services.processMonetagPostback({
+      ymid: cooldownSession.ymid, zoneId: 12486173, rewardEventType: 'valued',
+    });
+    assert.equal(cooldownReward.rewarded, true);
+    assert.equal(cooldownReward.adTickets, 1);
+    assert.equal(cooldownReward.bonusAwarded, false);
+    assert.equal(cooldownReward.progress, 0);
+
+    const duplicate = await services.processMonetagPostback({
+      ymid: cooldownSession.ymid, zoneId: 12486173, rewardEventType: 'valued',
+    });
+    assert.equal(duplicate.duplicate, true);
+    assert.equal(duplicate.rewarded, false);
+
+    const monetagBalance = await testPool.query(
+      'SELECT tickets FROM skybound_users WHERE telegram_id = $1',
+      [monetagUser.telegramId],
+    );
+    assert.equal(Number(monetagBalance.rows[0].tickets), 11);
+
+    const monetagLedger = await testPool.query(
+      "SELECT delta, reason FROM skybound_ticket_transactions WHERE telegram_id = $1 AND reason IN ('monetag_ad_reward', 'monetag_milestone_bonus') ORDER BY id",
+      [monetagUser.telegramId],
+    );
+    assert.equal(monetagLedger.rowCount, 7);
+    assert.equal(monetagLedger.rows.filter((row) => row.reason === 'monetag_ad_reward').length, 6);
+    assert.equal(monetagLedger.rows.filter((row) => row.reason === 'monetag_milestone_bonus').length, 1);
 
     const board = await services.leaderboard(inviter.telegramId, 'all-time', 100);
     assert.deepEqual(board.entries, []);
