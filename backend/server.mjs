@@ -126,6 +126,11 @@ async function handle(request, response) {
       sendJson(response, 200, result, id);
       return;
     }
+    if (request.method === 'POST' && url.pathname === '/v1/rewards/monetag/claim') {
+      const result = await services.claimMonetagMilestone(telegram);
+      sendJson(response, 200, result, id);
+      return;
+    }
     if (request.method === 'GET' && url.pathname === '/v1/rewards/monetag/status') {
       const result = await services.getMonetagStatus(telegram);
       sendJson(response, 200, result, id);

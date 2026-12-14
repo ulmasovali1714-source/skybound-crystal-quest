@@ -149,28 +149,7 @@
               </div>
             </article>
 
-             <article class="task-card" id="monetag-task-card">
-  <div class="task-card-top">
-    <div class="earn-card-title">
-      <img class="earn-task-art" src="assets/watch-ad.png" alt="" aria-hidden="true">
-      <div>
-        <h3>Watch Ad</h3>
-        <span class="earn-task-progress" id="monetag-progress">0/5</span>
-      </div>
-    </div>
-    <strong class="task-reward">+1 TICKET / AD</strong>
-  </div>
-  <div class="task-meta">
-    <span id="monetag-status" aria-live="polite">Each verified ad earns +1 ticket.</span>
-    <button type="button" id="monetag-watch-button" data-action="monetag-watch" disabled>▶ Watch 1 Ad</button>
-  </div>
-  <div class="task-meta">
-    <span id="monetag-milestone-note">5 verified ads unlock +5 bonus tickets.</span>
-    <span id="monetag-cooldown" hidden></span>
-  </div>
-</article>
-
-            <article class="task-card">
+             <article class="task-card">
               <div class="task-card-top">
                 <div class="earn-card-title">
                   <img class="earn-task-art" src="assets/invite-friends.png" alt="" aria-hidden="true">
@@ -183,7 +162,44 @@
               </div>
               <div class="task-meta">
                 <span></span>
-                <button type="button" disabled>♧ Invite</button>
+                <button type="button" id="share-referral">♧ Invite</button>
+              </div>
+            </article>
+
+            <article class="task-card" id="monetag-watch-card">
+              <div class="task-card-top">
+                <div class="earn-card-title">
+                  <img class="earn-task-art" src="assets/watch-ad.png" alt="" aria-hidden="true">
+                  <div>
+                    <h3>Watch 1 Ad</h3>
+                    <span class="earn-task-progress" id="monetag-status-progress">Verified ads earn tickets</span>
+                  </div>
+                </div>
+                <strong class="task-reward">+1 TICKET / AD</strong>
+              </div>
+              <div class="task-meta">
+                <span id="monetag-status" aria-live="polite">Each verified ad earns +1 ticket.</span>
+                <button type="button" id="monetag-watch-button" data-action="monetag-watch" disabled>▶ Watch 1 Ad</button>
+              </div>
+            </article>
+
+            <article class="task-card" id="monetag-bonus-card">
+              <div class="task-card-top">
+                <div class="earn-card-title">
+                  <img class="earn-task-art" src="assets/watch-ad.png" alt="" aria-hidden="true">
+                  <div>
+                    <h3>Watch 5 Ads</h3>
+                    <span class="earn-task-progress" id="monetag-progress">0/5</span>
+                  </div>
+                </div>
+                <strong class="task-reward">+5 BONUS TICKETS</strong>
+              </div>
+              <div class="task-meta">
+                <span id="monetag-milestone-note">Complete 5 verified ads to unlock your bonus.</span>
+                <button type="button" id="monetag-claim-button" data-action="monetag-claim" disabled>CLAIM +5</button>
+              </div>
+              <div class="task-meta">
+                <span id="monetag-cooldown" hidden></span>
               </div>
             </article>
           </div>
@@ -201,7 +217,6 @@
             <button id="daily-claim-button" type="button" disabled></button>
             <span id="referral-link">Your verified invite link appears here</span>
             <button id="copy-referral" type="button">Copy referral link</button>
-            <button id="share-referral" type="button">Invite friends</button>
             <button id="verify-referral" type="button">Check rewards</button>
           </div>
 

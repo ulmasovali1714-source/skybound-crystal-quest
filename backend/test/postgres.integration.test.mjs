@@ -19,7 +19,7 @@ test('PostgreSQL API services enforce ticket, daily, referral and unverified-sco
   try {
     await admin.query(`CREATE SCHEMA "${schema}"`);
     testPool = new Pool({ connectionString: testDatabaseUrl, options: `-c search_path=${schema}` });
-    for (const file of ['001_initial.sql', '002_monetag_rewards.sql']) {
+    for (const file of ['001_initial.sql', '002_monetag_rewards.sql', '003_monetag_manual_claim.sql']) {
       const migration = await readFile(join(base, '..', 'migrations', file), 'utf8');
       await testPool.query(migration);
     }
@@ -92,6 +92,11 @@ test('PostgreSQL API services enforce ticket, daily, referral and unverified-sco
     });
     assert.equal(nonValued.rewarded, false);
 
+    await assert.rejects(
+      () => services.claimMonetagMilestone(monetagUser),
+      (error) => error.status === 409 && error.code === 'MONETAG_MILESTONE_NOT_READY',
+    );
+
     for (let i = 0; i < 5; i += 1) {
       const session = await services.createMonetagSession(monetagUser);
       const reward = await services.processMonetagPostback({
@@ -99,13 +104,36 @@ test('PostgreSQL API services enforce ticket, daily, referral and unverified-sco
       });
       assert.equal(reward.rewarded, true);
       assert.equal(reward.adTickets, 1);
-      assert.equal(reward.bonusAwarded, i === 4);
-      assert.equal(reward.bonusTickets, i === 4 ? 5 : 0);
+      assert.equal(reward.bonusAwarded, false);
+      assert.equal(reward.bonusTickets, 0);
+      assert.equal(reward.progress, i + 1);
     }
 
     const afterMilestone = await services.getMonetagStatus(monetagUser);
-    assert.equal(afterMilestone.progress, 0);
-    assert.equal(afterMilestone.cooldownActive, true);
+    assert.equal(afterMilestone.progress, 5);
+    assert.equal(afterMilestone.claimable, true);
+    assert.equal(afterMilestone.cooldownActive, false);
+
+    const beforeClaimBalance = await testPool.query(
+      'SELECT tickets FROM skybound_users WHERE telegram_id = $1',
+      [monetagUser.telegramId],
+    );
+    assert.equal(Number(beforeClaimBalance.rows[0].tickets), 5);
+
+    const milestoneClaim = await services.claimMonetagMilestone(monetagUser);
+    assert.equal(milestoneClaim.bonusAwarded, true);
+    assert.equal(milestoneClaim.bonusTickets, 5);
+    assert.equal(milestoneClaim.ticketBalance, 10);
+
+    await assert.rejects(
+      () => services.claimMonetagMilestone(monetagUser),
+      (error) => error.status === 409 && error.code === 'MONETAG_COOLDOWN',
+    );
+
+    const afterClaim = await services.getMonetagStatus(monetagUser);
+    assert.equal(afterClaim.progress, 0);
+    assert.equal(afterClaim.claimable, false);
+    assert.equal(afterClaim.cooldownActive, true);
 
     const cooldownSession = await services.createMonetagSession(monetagUser);
     const cooldownReward = await services.processMonetagPostback({

@@ -421,31 +421,45 @@ function render() {
     $('last-result-card').hidden = true;
   }
   const monetag = state.monetagStatus;
-  if (monetag) {
-    const progress = Number.isSafeInteger(monetag.progress) ? monetag.progress : 0;
-    const target = Number.isSafeInteger(monetag.target) ? monetag.target : 5;
-    const bonus = Number.isSafeInteger(monetag.bonusTickets) ? monetag.bonusTickets : 5;
-    setText("monetag-progress", progress + "/" + target);
-    const cooldown = $("monetag-cooldown");
-    if (cooldown) {
-      const active = monetag.cooldownActive === true;
-      const until = monetag.cooldownUntil ? new Date(monetag.cooldownUntil) : null;
-      cooldown.hidden = !active;
-      cooldown.textContent = active
-        ? (until && !Number.isNaN(until.getTime())
-          ? "Bonus available after " + until.toLocaleString()
-          : "24-hour bonus cooldown active")
-        : "";
-    }
-    setText(
-      "monetag-milestone-note",
-      monetag.cooldownActive === true
-        ? "Bonus cooldown active. Each verified ad still earns +1 ticket."
-        : target + " verified ads unlock +" + bonus + " bonus tickets."
-    );
-  }
+    const bonusCard = $('monetag-bonus-card');
+    const claimButton = $('monetag-claim-button');
 
-  renderTasks();
+    if (monetag) {
+      const progress = Number.isSafeInteger(monetag.progress) ? monetag.progress : 0;
+      const target = Number.isSafeInteger(monetag.target) ? monetag.target : 5;
+      const bonus = Number.isSafeInteger(monetag.bonusTickets) ? monetag.bonusTickets : 5;
+      const active = monetag.cooldownActive === true;
+      const claimable = monetag.claimable === true && !active;
+
+      setText('monetag-progress', progress + '/' + target);
+      if (bonusCard) bonusCard.hidden = active;
+      if (claimButton) claimButton.disabled = !claimable;
+
+      const cooldown = $('monetag-cooldown');
+      if (cooldown) {
+        const until = monetag.cooldownUntil ? new Date(monetag.cooldownUntil) : null;
+        cooldown.hidden = !active;
+        cooldown.textContent = active
+          ? (until && !Number.isNaN(until.getTime())
+            ? 'Bonus available after ' + until.toLocaleString()
+            : '24-hour bonus cooldown active')
+          : '';
+      }
+
+      setText(
+        'monetag-milestone-note',
+        active
+          ? 'Bonus cooldown active.'
+          : claimable
+            ? '5 verified ads completed. Claim your +' + bonus + ' bonus tickets!'
+            : 'Complete ' + target + ' verified ads to unlock +' + bonus + ' bonus tickets.'
+      );
+    } else {
+      if (bonusCard) bonusCard.hidden = false;
+      if (claimButton) claimButton.disabled = true;
+    }
+
+    renderTasks();
   renderAchievements();
   renderWallet();
 }
@@ -651,6 +665,44 @@ async function claimDaily() {
     showToast(error.message || 'Daily reward could not be verified.');
   } finally {
     buttons.forEach((button) => { button.disabled = false; });
+  }
+}
+
+async function claimMonetagMilestone() {
+  if (!hasSecureSession()) {
+    showToast('Open Skybound inside Telegram to claim your bonus.');
+    return;
+  }
+
+  const button = $('monetag-claim-button');
+  if (!button || button.disabled) return;
+
+  button.disabled = true;
+  button.textContent = 'CLAIMING…';
+
+  try {
+    const result = await apiRequest('/v1/rewards/monetag/claim', {
+      method: 'POST',
+      body: {},
+    });
+
+    updateAuthoritativeBalances(result);
+    showToast(result.message || 'Your +5 Monetag bonus has been claimed!');
+    await refreshBootstrap({ silent: true });
+  } catch (error) {
+    if (error.body?.ticketBalance !== undefined) {
+      updateAuthoritativeBalances(error.body);
+    }
+    showToast(error.message || 'The Monetag bonus could not be claimed.');
+    try {
+      state.monetagStatus = await apiRequest('/v1/rewards/monetag/status');
+      render();
+    } catch (refreshError) {
+      console.warn('Monetag status refresh failed.', refreshError);
+    }
+  } finally {
+    button.textContent = 'CLAIM +5';
+    render();
   }
 }
 
@@ -1162,6 +1214,10 @@ function wireEvents() {
     }
     if (action?.dataset.action === 'monetag-watch') {
       void watchMonetagAd(action);
+      return;
+    }
+    if (action?.dataset.action === 'monetag-claim') {
+      void claimMonetagMilestone();
       return;
     }
     if (action?.dataset.action === 'task-claim') {
