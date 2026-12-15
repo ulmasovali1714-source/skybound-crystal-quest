@@ -189,7 +189,7 @@ async function handle(request, response) {
   } catch (error) {
     const status = error instanceof HttpError ? error.status : 500;
     const code = error instanceof HttpError ? error.code : 'INTERNAL_ERROR';
-    if (!(error instanceof HttpError)) console.error('Skybound API request failed', { requestId: id, errorName: error?.name || 'Error' });
+    if (!(error instanceof HttpError)) console.error('Skybound API request failed', { requestId: id, errorName: error?.name || 'Error', errorMessage: error?.message || 'Unknown error', errorCode: error?.code || null, errorStack: error?.stack || null });
     if (!response.headersSent) {
       const extra = error instanceof HttpError ? error.extra : {};
       sendJson(response, status, { code, message: error instanceof HttpError ? error.message : 'The Skybound service encountered an error.', ...extra }, id);
