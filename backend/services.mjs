@@ -646,9 +646,9 @@ async function getMonetagSessionStatus(telegram, ymid) {
         FROM skybound_verified_scores s ${timeCondition}
         GROUP BY s.telegram_id
       ), ranked AS (
-        SELECT telegram_id, row_number() OVER (ORDER BY best_score DESC, last_verified_at ASC, telegram_id ASC)::INTEGER AS rank
+        SELECT telegram_id, best_score, row_number() OVER (ORDER BY best_score DESC, last_verified_at ASC, telegram_id ASC)::INTEGER AS rank
         FROM score_by_player
-      ) SELECT rank FROM ranked WHERE telegram_id = $1`, [telegramId]);
+      ) SELECT rank, best_score FROM ranked WHERE telegram_id = $1`, [telegramId]);
     return {
       entries: result.rows.map((row) => ({
         rank: Number(row.rank),
@@ -659,6 +659,7 @@ async function getMonetagSessionStatus(telegram, ymid) {
         isCurrentPlayer: String(row.telegram_id) === telegramId,
       })),
       currentPlayerRank: rankResult.rowCount ? Number(rankResult.rows[0].rank) : null,
+      currentPlayerBestScore: rankResult.rowCount ? Number(rankResult.rows[0].best_score) : null,
     };
   }
 

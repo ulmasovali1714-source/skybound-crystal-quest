@@ -167,6 +167,7 @@ test('PostgreSQL API services enforce ticket, daily, referral and unverified-sco
     const board = await services.leaderboard(inviter.telegramId, 'all-time', 100);
     assert.deepEqual(board.entries, []);
     assert.equal(board.currentPlayerRank, null);
+    assert.equal(board.currentPlayerBestScore, null);
   } finally {
     await testPool?.end();
     await admin.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);

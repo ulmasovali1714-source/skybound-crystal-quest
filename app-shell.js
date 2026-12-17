@@ -43,6 +43,7 @@ const state = {
   lastResult: null,
   leaderboard: [],
   currentRank: null,
+  currentPlayerBestScore: null,
   leaderboardLoaded: false,
   tonUI: null,
   tonWallet: null,
@@ -276,11 +277,18 @@ function renderIdentity() {
   const photo = safeHttpsUrl(user.photoUrl || user.photo_url || telegramUser.photo_url || '');
   setText('home-first-name', firstName);
   setText('profile-name', profileName);
+  setText('my-rank-name', firstName);
+  setText('my-rank-score', numberText(state.currentPlayerBestScore));
   setText('profile-username', username ? `@${username}` : (state.telegramUser ? 'Telegram explorer' : 'Telegram account not detected'));
   const avatar = $('profile-avatar');
   if (avatar) avatar.src = photo || 'assets/crystal-gem.webp';
   const homeAvatar = $('home-profile-avatar');
   if (homeAvatar) homeAvatar.src = photo || 'assets/crystal-gem.webp';
+  const rankAvatar = $('my-rank-avatar');
+  if (rankAvatar) {
+    rankAvatar.onerror = () => { rankAvatar.onerror = null; rankAvatar.src = 'assets/crystal-gem.webp'; };
+    rankAvatar.src = photo || 'assets/crystal-gem.webp';
+  }
   const auth = $('telegram-auth-status');
   if (auth) {
     auth.textContent = state.apiLoaded ? 'SERVER VERIFIED' : (state.initData ? 'AWAITING SERVER' : 'UNVERIFIED');
@@ -798,13 +806,41 @@ function renderLeaderboardRows() {
   const list = $('leaderboard-list');
   const empty = $('leaderboard-empty');
   if (!list || !empty) return;
+
   list.replaceChildren();
-  for (const row of state.leaderboard.slice(0, 100)) {
+
+  for (const rank of [1, 2, 3]) {
+    const row = state.leaderboard.find((entry) => Number(entry.rank) === rank);
+    const place = document.querySelector('.podium-place[data-podium-rank="' + rank + '"]');
+    const avatar = $('podium-avatar-' + rank);
+    const name = $('podium-name-' + rank);
+    const score = $('podium-score-' + rank);
+
+    if (place) {
+      place.hidden = !row;
+      place.classList.toggle('current', Boolean(row && row.isCurrentPlayer));
+    }
+    if (!row) continue;
+
+    if (avatar) {
+      avatar.src = safeHttpsUrl(row.photoUrl) || 'assets/crystal-gem.webp';
+      avatar.onerror = () => {
+        avatar.onerror = null;
+        avatar.src = 'assets/crystal-gem.webp';
+      };
+    }
+    if (name) name.textContent = String(row.displayName || row.username || 'Sky Pilot');
+    if (score) score.textContent = formatStat(row.bestScore);
+  }
+
+  for (const row of state.leaderboard.slice(3, 100)) {
     const item = document.createElement('article');
-    item.className = `leader-row${row.isCurrentPlayer ? ' current' : ''}`;
+    item.className = 'leader-row' + (row.isCurrentPlayer ? ' current' : '');
+
     const rank = document.createElement('span');
-    rank.className = `leader-rank${Number(row.rank) <= 3 ? ' top' : ''}`;
-    rank.textContent = Number.isInteger(row.rank) ? `#${row.rank}` : '—';
+    rank.className = 'leader-rank';
+    rank.textContent = Number.isInteger(row.rank) ? '#' + row.rank : '—';
+
     const image = document.createElement('img');
     image.className = 'leader-avatar';
     image.alt = '';
@@ -813,36 +849,52 @@ function renderLeaderboardRows() {
       image.onerror = null;
       image.src = 'assets/crystal-gem.webp';
     };
+
     const identity = document.createElement('div');
     identity.className = 'leader-identity';
-    const name = document.createElement('strong');
-    name.textContent = String(row.displayName || row.username || 'Sky Pilot');
+
+    const playerName = document.createElement('strong');
+    playerName.textContent = String(row.displayName || row.username || 'Sky Pilot');
+
     const username = document.createElement('small');
     username.textContent = row.isCurrentPlayer
       ? 'YOU · VERIFIED PILOT'
-      : (row.username ? `@${String(row.username).replace(/^@/, '')}` : 'Verified pilot');
-    identity.append(name, username);
-    const score = document.createElement('span');
-    score.className = 'leader-score';
-    score.textContent = formatStat(row.bestScore);
-    item.append(rank, image, identity, score);
+      : (row.username ? '@' + String(row.username).replace(/^@/, '') : 'Verified pilot');
+
+    identity.append(playerName, username);
+
+    const playerScore = document.createElement('span');
+    playerScore.className = 'leader-score';
+    playerScore.textContent = formatStat(row.bestScore);
+
+    item.append(rank, image, identity, playerScore);
     list.append(item);
   }
-  empty.hidden = list.childElementCount > 0;
-  setText('my-rank', state.currentRank ? `#${state.currentRank}` : '—');
-}
 
+  empty.hidden = state.leaderboard.length > 0;
+  const rankLabel = state.currentRank === null
+    ? '—'
+    : state.currentRank > 100 ? '#999+' : '#' + state.currentRank;
+  setText('my-rank', rankLabel);
+  setText('my-rank-score', numberText(state.currentPlayerBestScore));
+}
 async function loadLeaderboard(period = state.period) {
   state.period = period;
-  document.querySelectorAll('.leader-tab').forEach((tab) => {
-    const active = tab.dataset.period === period;
-    tab.classList.toggle('active', active);
-    tab.setAttribute('aria-selected', String(active));
+  document.querySelectorAll('.period-option').forEach((option) => {
+    const active = option.dataset.period === period;
+    option.classList.toggle('active', active);
+    option.setAttribute('aria-pressed', String(active));
   });
-  setText('leaderboard-period-label', period.toUpperCase());
+  const labels = { daily: 'DAILY', weekly: 'WEEKLY', 'all-time': 'ALL TIME' };
+  setText('leaderboard-period-label', labels[period] || 'DAILY');
+  const menu = $('leaderboard-period-menu');
+  if (menu) menu.hidden = true;
+  const toggle = $('leaderboard-period-toggle');
+  if (toggle) toggle.setAttribute('aria-expanded', 'false');
   if (!hasSecureSession()) {
     state.leaderboard = [];
     state.currentRank = null;
+    state.currentPlayerBestScore = null;
     state.leaderboardLoaded = false;
     renderLeaderboardRows();
     showLeaderboardLoading();
@@ -856,6 +908,7 @@ async function loadLeaderboard(period = state.period) {
     const data = await apiRequest(`/v1/leaderboard?period=${encodeURIComponent(period)}&limit=100`);
     state.leaderboard = Array.isArray(data.entries) ? data.entries : [];
     state.currentRank = integer(data.currentPlayerRank);
+    state.currentPlayerBestScore = integer(data.currentPlayerBestScore);
     state.leaderboardLoaded = true;
     renderLeaderboardRows();
     if (state.leaderboard.length === 0) {
@@ -865,6 +918,7 @@ async function loadLeaderboard(period = state.period) {
   } catch (error) {
     state.leaderboard = [];
     state.currentRank = null;
+    state.currentPlayerBestScore = null;
     state.leaderboardLoaded = false;
     renderLeaderboardRows();
     const empty = $('leaderboard-empty');
@@ -1225,8 +1279,22 @@ function wireEvents() {
       return;
     }
 
-    const period = event.target.closest('[data-period]');
-    if (period) void loadLeaderboard(period.dataset.period);
+    const toggle = event.target.closest('#leaderboard-period-toggle');
+    const menu = $('leaderboard-period-menu');
+    if (toggle && menu) {
+      menu.hidden = !menu.hidden;
+      toggle.setAttribute('aria-expanded', String(!menu.hidden));
+      return;
+    }
+    const period = event.target.closest('.period-option[data-period]');
+    if (period) {
+      void loadLeaderboard(period.dataset.period);
+      return;
+    }
+    if (menu && !event.target.closest('#leaderboard-period-menu')) {
+      menu.hidden = true;
+      $('leaderboard-period-toggle')?.setAttribute('aria-expanded', 'false');
+    }
   });
 
   $('start-game').addEventListener('click', () => void startGame());
