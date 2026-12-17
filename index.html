@@ -220,7 +220,7 @@
             <button id="verify-referral" type="button">Check rewards</button>
           </div>
 
-          <p class="security-note">All rewards are confirmed by the Skybound server.</p>
+    <p class="security-note">All rewards are confirmed by the Skybound server.</p>
         </div>
       </section>
 
@@ -253,57 +253,55 @@
 
       <section id="page-score" class="page score-page" aria-label="Score leaderboard">
   <div class="page-content score-content">
-    <header class="score-heading">
-      <p class="eyebrow">THE SKY GUILD</p>
-      <h1>Hall of Legends</h1>
-      <p>The finest verified pilots in the Skybound realm.</p>
-    </header>
-
-    <div class="period-picker">
-      <button id="leaderboard-period-toggle" class="period-trigger" type="button"
-        aria-haspopup="true" aria-expanded="false" aria-controls="leaderboard-period-menu">
-        <span id="leaderboard-period-label">DAILY</span>
-        <span class="period-chevron" aria-hidden="true">⌄</span>
-      </button>
-      <div id="leaderboard-period-menu" class="period-menu" role="group"
-        aria-label="Choose leaderboard period" hidden>
-        <button class="period-option active" type="button" data-period="daily" aria-pressed="true">DAILY</button>
-        <button class="period-option" type="button" data-period="weekly" aria-pressed="false">WEEKLY</button>
-        <button class="period-option" type="button" data-period="all-time" aria-pressed="false">ALL TIME</button>
+    <div class="score-topbar">
+      <div class="period-picker">
+        <button id="leaderboard-period-toggle" class="period-trigger" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="leaderboard-period-menu">
+          <span id="leaderboard-period-label">DAILY</span>
+          <span class="period-chevron" aria-hidden="true">⌄</span>
+        </button>
+        <div id="leaderboard-period-menu" class="period-menu" role="group" aria-label="Choose leaderboard period" hidden>
+          <button class="period-option active" type="button" data-period="daily" aria-pressed="true">DAILY</button>
+          <button class="period-option" type="button" data-period="weekly" aria-pressed="false">WEEKLY</button>
+          <button class="period-option" type="button" data-period="all-time" aria-pressed="false">ALL TIME</button>
+        </div>
       </div>
     </div>
 
     <section class="score-podium" aria-label="Top three verified pilots">
+      <img class="score-podium-art" src="assets/score-podium.png" alt="">
       <div class="podium-place podium-second" data-podium-rank="2">
-        <img class="podium-crown" src="assets/crown_no2.png" alt="">
         <div class="podium-avatar-frame"><img id="podium-avatar-2" src="assets/crystal-gem.webp" alt=""></div>
-        <img class="podium-medal" src="assets/kumushrank_belgi.png" alt="Second place">
         <strong id="podium-name-2">—</strong>
         <span id="podium-score-2" class="podium-score">—</span>
-        <span class="podium-platform podium-platform-2" aria-hidden="true">2</span>
       </div>
-
       <div class="podium-place podium-first" data-podium-rank="1">
-        <img class="podium-crown" src="assets/crown_no1.png" alt="">
         <div class="podium-avatar-frame"><img id="podium-avatar-1" src="assets/crystal-gem.webp" alt=""></div>
-        <img class="podium-medal" src="assets/oltinrank_belgi.png" alt="First place">
         <strong id="podium-name-1">—</strong>
         <span id="podium-score-1" class="podium-score">—</span>
-        <span class="podium-platform podium-platform-1" aria-hidden="true">1</span>
       </div>
-
       <div class="podium-place podium-third" data-podium-rank="3">
-        <img class="podium-crown" src="assets/crown_no3.png" alt="">
         <div class="podium-avatar-frame"><img id="podium-avatar-3" src="assets/crystal-gem.webp" alt=""></div>
-        <img class="podium-medal" src="assets/bronzarank_belgi.png" alt="Third place">
         <strong id="podium-name-3">—</strong>
         <span id="podium-score-3" class="podium-score">—</span>
-        <span class="podium-platform podium-platform-3" aria-hidden="true">3</span>
+      </div>
+    </section>
+
+    <section class="leaderboard-panel" aria-label="Leaderboard rankings">
+      <img class="leaderboard-panel-art" src="assets/score-leaderboard.jpg" alt="">
+      <div class="leaderboard-panel-content">
+        <div class="leaderboard-head"><span>RANK / PILOT</span><span>BEST SCORE</span></div>
+        <div id="leaderboard-list" class="leaderboard-list"></div>
+        <div id="leaderboard-empty" class="empty-state card">
+          <span>✧</span>
+          <h3>Rankings not connected</h3>
+          <p>The leaderboard will show real verified pilots as soon as the authenticated backend is configured.</p>
+          <button id="refresh-leaderboard" class="outline-button" type="button">REFRESH RANKINGS</button>
+        </div>
       </div>
     </section>
 
     <section class="your-rank-card" aria-label="Your leaderboard rank">
-      <img class="your-rank-crystal-frame" src="assets/kristaliramka.png" alt="">
+      <img class="your-rank-crystal-frame" src="assets/score-your-rank.png" alt="">
       <div class="your-rank-content">
         <div class="your-rank-player">
           <img id="my-rank-avatar" src="assets/crystal-gem.webp" alt="Your Telegram avatar">
@@ -319,21 +317,11 @@
         </div>
       </div>
     </section>
-
-    <div class="leaderboard-head"><span>RANK / PILOT</span><span>BEST SCORE</span></div>
-    <div id="leaderboard-list" class="leaderboard-list"></div>
-
-    <div id="leaderboard-empty" class="empty-state card">
-      <span>✧</span>
-      <h3>Rankings not connected</h3>
-      <p>The leaderboard will show real verified pilots as soon as the authenticated backend is configured.</p>
-      <button id="refresh-leaderboard" class="outline-button" type="button">REFRESH RANKINGS</button>
-    </div>
     <p class="security-note">Only real, server-verified pilot scores are displayed.</p>
   </div>
 </section>
 
-      <section id="page-game" class="page game-page" aria-label="Skybound game">
+<section id="page-game" class="page game-page" aria-label="Skybound game">
         <div class="game-topbar"><button id="exit-game" class="game-exit" type="button" aria-label="Exit current run">‹</button><div><span class="mini-label">EXPEDITION IN PROGRESS</span><strong>FLAP TO FLY · COLLECT CRYSTALS</strong></div><span class="game-ticket-chip">✦ 1</span></div>
         <div id="game-container" class="game-container"></div>
         <div class="game-instructions">TAP TO FLAP <span>·</span> EACH CRYSTAL = 1</div>
